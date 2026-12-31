@@ -209,7 +209,6 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
   ]
   return {
     schemaVersion: SCHEMA_VERSION,
-    editMode: true,
     theme: 'dark',
     account,
     avatar,
@@ -303,12 +302,26 @@ function parseAccount(raw: unknown): AccountInfo {
   }
 }
 
+const AVATAR_DATA_URL_PATTERN = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/
+const AVATAR_DATA_URL_MAX_LENGTH = 200_000
+
 function parseAvatar(raw: unknown): AvatarStyle {
   const source = readObject(raw, '头像样式')
-  return {
+  const avatar: AvatarStyle = {
     initials: readString(source.initials, '头像样式.initials', { max: 2 }),
     hue: readNumber(source.hue, '头像样式.hue', 0, 360),
   }
+  if (source.dataUrl !== undefined) {
+    if (
+      typeof source.dataUrl !== 'string' ||
+      source.dataUrl.length > AVATAR_DATA_URL_MAX_LENGTH ||
+      !AVATAR_DATA_URL_PATTERN.test(source.dataUrl)
+    ) {
+      fail('头像图片数据格式不正确')
+    }
+    avatar.dataUrl = source.dataUrl
+  }
+  return avatar
 }
 
 function parseApplyConfig(raw: unknown): ApplyConfig {
@@ -373,7 +386,9 @@ function parseApplyDraft(raw: unknown, config: ApplyConfig): ApplyDraft {
 function parseEvidenceMeta(raw: unknown, path: string): EvidenceMeta {
   const source = readObject(raw, path)
   const previewDataUrl = readString(source.previewDataUrl, `${path}.previewDataUrl`, { max: 700_000 })
-  if (!previewDataUrl.startsWith('data:image/')) fail(`${path}.previewDataUrl 必须是本地图片缩略图`)
+  if (!/^data:image\/(?:png|jpeg|webp|gif|bmp);base64,[A-Za-z0-9+/]+={0,2}$/.test(previewDataUrl)) {
+    fail(`${path}.previewDataUrl 必须是本地图片缩略图`)
+  }
   return {
     id: readString(source.id, `${path}.id`, { max: 100 }),
     name: readString(source.name, `${path}.name`, { max: 255 }),
@@ -451,7 +466,6 @@ export function validateState(raw: unknown): StateValidationResult {
     if (raw.schemaVersion !== SCHEMA_VERSION) fail(`备份版本不受支持，需要 schemaVersion = ${SCHEMA_VERSION}`)
     const theme = raw.theme
     if (theme !== 'auto' && theme !== 'light' && theme !== 'dark') fail('主题设置不是 auto / light / dark')
-    const editMode = readBoolean(raw.editMode, '编辑模式开关')
     const account = parseAccount(raw.account)
     const avatar = parseAvatar(raw.avatar)
     const registerNotice = readString(raw.registerNotice, '绑定页提示文案', { allowEmpty: true, max: 1000 })
@@ -480,7 +494,6 @@ export function validateState(raw: unknown): StateValidationResult {
       ok: true,
       state: {
         schemaVersion: SCHEMA_VERSION,
-        editMode,
         theme: theme as ThemeMode,
         account,
         avatar,

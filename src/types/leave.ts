@@ -19,6 +19,8 @@ export interface AccountInfo {
 export interface AvatarStyle {
   initials: string
   hue: number
+  /** 侧栏上传压缩后的本地头像（data URL，仅存浏览器 localStorage）。 */
+  dataUrl?: string
 }
 
 export interface LeaveTypeOption {
@@ -104,7 +106,6 @@ export interface LeaveRecord {
 
 export interface LeaveState {
   schemaVersion: 1
-  editMode: boolean
   theme: ThemeMode
   account: AccountInfo
   avatar: AvatarStyle

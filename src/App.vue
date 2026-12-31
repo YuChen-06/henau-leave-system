@@ -59,7 +59,8 @@ onBeforeUnmount(() => {
           <component :is="Component" :key="currentRoute.path" />
         </RouterView>
       </main>
-      <ToastHost />
+      <ToastHost scope="preview" />
     </div>
   </DeviceWorkbench>
+  <ToastHost scope="workbench" />
 </template>

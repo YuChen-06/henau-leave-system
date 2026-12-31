@@ -8,7 +8,7 @@ type BindField = 'displayName' | 'studentNumber' | 'idCard' | 'phone'
 
 const store = useLeaveStore()
 const router = useRouter()
-const { pushToast } = useToast()
+const { pushPreviewToast } = useToast()
 
 const form = reactive({
   displayName: store.state.account.displayName,
@@ -50,7 +50,7 @@ function validate(): boolean {
 async function submit(): Promise<void> {
   if (submitting.value) return
   if (!validate()) {
-    pushToast('请检查标红的绑定信息。', 'error')
+    pushPreviewToast('请检查标红的绑定信息。', 'error')
     await nextTick()
     formRef.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
@@ -67,7 +67,7 @@ async function submit(): Promise<void> {
     form.idCard = ''
     form.studentNumber = form.studentNumber.trim()
     form.phone = form.phone.trim()
-    pushToast('账户绑定成功', 'success')
+    pushPreviewToast('账户绑定成功', 'success')
     await router.push('/account')
   } finally {
     submitting.value = false

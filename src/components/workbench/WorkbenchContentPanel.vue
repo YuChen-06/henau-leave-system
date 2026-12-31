@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import ApplyConfigPanel from '../apply/ApplyConfigPanel.vue'
 import ConfirmDialog from '../ui/ConfirmDialog.vue'
 import RecordEditorModal from '../records/RecordEditorModal.vue'
-import { CalendarDays, ChevronDown, FileText, Megaphone, Pencil, Plus, UserRound } from 'lucide-vue-next'
+import { CalendarDays, ChevronDown, FileText, Megaphone, Pencil, Plus, RotateCcw, Upload, UserRound } from 'lucide-vue-next'
+import { createAvatarDataUrl } from '../../lib/image'
 import { useLeaveStore } from '../../stores/leave'
 import { useToast } from '../../composables/useToast'
 import { LEAVE_STATUS_META, LEAVE_STATUS_OPTIONS, formatApproverLabel } from '../../lib/leave-meta'
@@ -46,6 +47,56 @@ function onEndInput(event: Event): void {
 function clearApplyEvidence(): void {
   void store.removeEvidence('apply')
   pushToast('已清除申请草稿的证明图片', 'info')
+}
+
+// —— 头像：本地选图、压缩为小尺寸 data URL 并随状态持久化 ——
+const avatarFileInput = ref<HTMLInputElement | null>(null)
+const avatarError = ref('')
+const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024
+
+const avatarPreviewStyle = computed(() => {
+  const avatar = store.state.avatar
+  if (avatar.dataUrl) {
+    return {
+      backgroundImage: `url("${avatar.dataUrl}")`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    }
+  }
+  return { background: `hsl(${avatar.hue} 38% 42%)` }
+})
+
+function chooseAvatar(): void {
+  avatarError.value = ''
+  avatarFileInput.value?.click()
+}
+
+async function onAvatarFileChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!AVATAR_TYPES.includes(file.type) || file.size > AVATAR_MAX_BYTES) {
+    avatarError.value = '请选择 5MB 以内的 JPG、PNG 或 WebP 图片。'
+    pushToast(avatarError.value, 'error')
+    return
+  }
+  try {
+    const dataUrl = await createAvatarDataUrl(file)
+    store.setAvatarDataUrl(dataUrl)
+    avatarError.value = ''
+    pushToast('头像已更新并保存到浏览器本地。', 'success')
+  } catch {
+    avatarError.value = '头像解析失败，请更换未损坏的图片。'
+    pushToast(avatarError.value, 'error')
+  }
+}
+
+function resetAvatar(): void {
+  store.clearAvatarDataUrl()
+  avatarError.value = ''
+  pushToast('已恢复首字头像。', 'info')
 }
 
 // —— 销假记录：新增 / 编辑 / 删除 / 状态标签 ——
@@ -109,8 +160,8 @@ function setRecordStatus(record: LeaveRecord, event: Event): void {
       </summary>
       <div class="wbx-group-body">
         <div class="wbx-avatar-editor">
-          <span class="wbx-avatar-preview" :style="{ background: `hsl(${store.state.avatar.hue} 38% 42%)` }">
-            {{ store.state.avatar.initials || '农' }}
+          <span class="wbx-avatar-preview" :style="avatarPreviewStyle" role="img" aria-label="当前头像预览">
+            <template v-if="!store.state.avatar.dataUrl">{{ store.state.avatar.initials || '农' }}</template>
           </span>
           <div class="wbx-avatar-fields">
             <label class="wbx-field">
@@ -123,6 +174,32 @@ function setRecordStatus(record: LeaveRecord, event: Event): void {
             </label>
           </div>
         </div>
+        <div class="wbx-avatar-actions">
+          <input
+            ref="avatarFileInput"
+            class="wbx-file-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            tabindex="-1"
+            aria-hidden="true"
+            data-testid="wb-avatar-file"
+            @change="onAvatarFileChange"
+          />
+          <button type="button" class="wbx-mini-btn" data-testid="wb-avatar-upload" @click="chooseAvatar">
+            <Upload :size="12" />上传头像
+          </button>
+          <button
+            v-if="store.state.avatar.dataUrl"
+            type="button"
+            class="wbx-mini-btn"
+            data-testid="wb-avatar-reset"
+            @click="resetAvatar"
+          >
+            <RotateCcw :size="12" />恢复首字头像
+          </button>
+        </div>
+        <p v-if="avatarError" class="wbx-error" role="alert" data-testid="wb-avatar-error">{{ avatarError }}</p>
+        <p class="wbx-hint">JPG / PNG / WebP，≤ 5MB；自动压缩后仅保存到当前浏览器。</p>
         <div class="wbx-grid-2">
           <label class="wbx-field">
             <span class="wbx-label">姓名</span>
@@ -318,7 +395,10 @@ function setRecordStatus(record: LeaveRecord, event: Event): void {
 .wbx-input:disabled { background: var(--surface-3); color: var(--text-faint); cursor: not-allowed; }
 .wbx-datetime { padding-right: 4px; font-size: 11px; }
 .wbx-avatar-editor { display: flex; align-items: center; gap: 10px; }
-.wbx-avatar-preview { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 1px solid var(--border-strong); border-radius: 50%; color: #fff; font-size: 18px; font-weight: 600; }
+.wbx-avatar-preview { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 1px solid var(--border-strong); border-radius: 50%; color: #fff; font-size: 18px; font-weight: 600; background-size: cover; background-position: center; }
+.wbx-avatar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.wbx-file-input { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wbx-error { margin: 0; color: var(--danger-strong); font-size: 11px; line-height: 1.5; }
 .wbx-avatar-fields { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; }
 .wbx-range { width: 100%; height: 20px; margin: 0; accent-color: var(--primary); cursor: pointer; }
 .wbx-check-field { justify-content: flex-end; }

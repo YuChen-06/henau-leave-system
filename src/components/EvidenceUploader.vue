@@ -11,7 +11,7 @@ import type { EvidenceMeta } from '../types/leave'
 
 const props = withDefaults(defineProps<{ meta: EvidenceMeta | null }>(), { meta: null })
 const emit = defineEmits<{ 'update:meta': [meta: EvidenceMeta | null] }>()
-const { pushToast } = useToast()
+const { pushPreviewToast } = useToast()
 const inputRef = ref<HTMLInputElement | null>(null)
 const error = ref('')
 const processing = ref(false)
@@ -33,7 +33,7 @@ function resetInput(): void {
 
 function fail(message: string): void {
   error.value = message
-  pushToast(message, 'error')
+  pushPreviewToast(message, 'error')
 }
 
 async function processFile(file: File | null | undefined): Promise<void> {
@@ -76,7 +76,7 @@ async function processFile(file: File | null | undefined): Promise<void> {
       width: thumb.width,
       height: thumb.height,
     })
-    pushToast('证明图片上传成功', 'success')
+    pushPreviewToast('证明图片上传成功', 'success')
   } finally {
     processing.value = false
     resetInput()
@@ -97,7 +97,7 @@ function onInputChange(event: Event): void {
 function onDrop(event: DragEvent): void {
   if (processing.value) return
   const files = event.dataTransfer?.files
-  if (files && files.length > 1) pushToast('每次仅可上传 1 张证明图片，已选取第一张。', 'info')
+  if (files && files.length > 1) pushPreviewToast('每次仅可上传 1 张证明图片，已选取第一张。', 'info')
   void processFile(files?.[0])
 }
 
@@ -106,7 +106,7 @@ function removeEvidence(): void {
   error.value = ''
   previewOpen.value = false
   emit('update:meta', null)
-  pushToast('已删除证明图片', 'info')
+  pushPreviewToast('已删除证明图片', 'info')
 }
 
 defineExpose({ chooseFile })

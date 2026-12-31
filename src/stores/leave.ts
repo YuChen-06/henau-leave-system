@@ -16,7 +16,7 @@ import type {
 } from '../types/leave'
 import { createDefaultState } from '../lib/state'
 import { loadState, saveState } from '../lib/storage'
-import { formatDateTime, parseDateTime, startOfDay, addDays, setClock, computeDuration } from '../lib/datetime'
+import { formatDateTime, startOfDay, addDays, setClock, computeDuration } from '../lib/datetime'
 import { makeId, nextLeaveNumber } from '../lib/ids'
 import { cloneRecord } from '../lib/records'
 import { deleteEvidenceBlob } from '../lib/evidence-db'
@@ -52,10 +52,6 @@ export const useLeaveStore = defineStore('leave', () => {
     state.value.theme = theme
   }
 
-  function setEditMode(enabled: boolean): void {
-    state.value.editMode = enabled
-  }
-
   function bindAccount(payload: { displayName: string; studentNumber: string; phone: string }, now: Date = new Date()): void {
     state.value.account.displayName = payload.displayName
     state.value.account.studentNumber = payload.studentNumber
@@ -65,7 +61,11 @@ export const useLeaveStore = defineStore('leave', () => {
   }
 
   function setEvidence(key: string, meta: EvidenceMeta): void {
+    const previous = state.value.evidenceByKey[key]
     state.value.evidenceByKey[key] = meta
+    if (previous && previous.id !== meta.id) {
+      void deleteEvidenceBlob(previous.id).catch(() => undefined)
+    }
     if (key === 'apply') return
     const record = state.value.records.find((item) => item.id === key)
     if (record) {
@@ -95,25 +95,33 @@ export const useLeaveStore = defineStore('leave', () => {
     }
   }
 
-  async function cleanupEvidenceBlobs(): Promise<void> {
+  function collectEvidenceIds(value: LeaveState): Set<string> {
     const ids = new Set<string>()
-    for (const meta of Object.values(state.value.evidenceByKey)) ids.add(meta.id)
-    for (const record of state.value.records) {
+    for (const meta of Object.values(value.evidenceByKey)) ids.add(meta.id)
+    for (const record of value.records) {
       if (record.evidenceId) ids.add(record.evidenceId)
     }
-    await Promise.allSettled(Array.from(ids).map((id) => deleteEvidenceBlob(id)))
+    return ids
+  }
+
+  async function deleteUnreferencedBlobs(previousIds: Set<string>, keepIds: Set<string>): Promise<void> {
+    const stale = Array.from(previousIds).filter((id) => !keepIds.has(id))
+    await Promise.allSettled(stale.map((id) => deleteEvidenceBlob(id)))
   }
 
   async function resetAll(): Promise<void> {
-    await cleanupEvidenceBlobs()
+    const previousIds = collectEvidenceIds(state.value)
     state.value = createDefaultState()
     storageError.value = null
     lastSavedAt.value = ''
+    await deleteUnreferencedBlobs(previousIds, collectEvidenceIds(state.value))
   }
 
   async function importState(next: LeaveState): Promise<void> {
-    await cleanupEvidenceBlobs()
+    // 导入本机备份时需保留备份内元数据仍引用的原图，只清理被替换且不再引用的 Blob。
+    const previousIds = collectEvidenceIds(state.value)
     state.value = next
+    await deleteUnreferencedBlobs(previousIds, collectEvidenceIds(next))
   }
 
   function resetApplyDraft(): void {
@@ -154,8 +162,6 @@ export const useLeaveStore = defineStore('leave', () => {
       return { ok: false, errors: { leaveTypeId: '请假类型或批假人不存在。' } }
     }
     const renewal = config.renewalOptions.find((item) => item.id === draft.renewalId)
-    const start = parseDateTime(draft.startTime) as Date
-    const end = parseDateTime(draft.endTime) as Date
     const id = makeId('rec')
     const meta = state.value.evidenceByKey.apply
     const record: LeaveRecord = {
@@ -188,8 +194,6 @@ export const useLeaveStore = defineStore('leave', () => {
       delete state.value.evidenceByKey.apply
     }
     resetApplyDraft()
-    // 明确的边界检查，防止 Date 构造产生意外的无效值。
-    if (end.getTime() <= start.getTime()) return { ok: true, record }
     return { ok: true, record }
   }
 
@@ -285,6 +289,14 @@ export const useLeaveStore = defineStore('leave', () => {
     return { ok: true }
   }
 
+  function setAvatarDataUrl(dataUrl: string): void {
+    state.value.avatar.dataUrl = dataUrl
+  }
+
+  function clearAvatarDataUrl(): void {
+    delete state.value.avatar.dataUrl
+  }
+
   async function deleteRecord(id: string): Promise<boolean> {
     const index = state.value.records.findIndex((item) => item.id === id)
     if (index < 0) return false
@@ -306,7 +318,8 @@ export const useLeaveStore = defineStore('leave', () => {
     storageError,
     lastSavedAt,
     setTheme,
-    setEditMode,
+    setAvatarDataUrl,
+    clearAvatarDataUrl,
     bindAccount,
     setEvidence,
     removeEvidence,

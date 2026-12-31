@@ -42,3 +42,42 @@ export async function createThumbnail(file: Blob, maxSize = 360): Promise<Thumbn
     URL.revokeObjectURL(url)
   }
 }
+
+/**
+ * 头像压缩：中心裁切为正方形并限制边长，生成小体积 data URL 供 localStorage 持久化。
+ * 只返回 png/jpeg/webp 的 base64 数据；无法解码或画布不可用时抛错。
+ */
+export async function createAvatarDataUrl(file: Blob, maxSize = 160): Promise<string> {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = await loadImage(url)
+    const naturalWidth = image.naturalWidth || image.width
+    const naturalHeight = image.naturalHeight || image.height
+    if (!naturalWidth || !naturalHeight) throw new Error('IMAGE_DECODE_FAILED')
+    const side = Math.min(naturalWidth, naturalHeight)
+    const size = Math.max(1, Math.min(maxSize, Math.round(side)))
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('CANVAS_UNAVAILABLE')
+    context.imageSmoothingEnabled = true
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(
+      image,
+      (naturalWidth - side) / 2,
+      (naturalHeight - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      size,
+      size,
+    )
+    const dataUrl = canvas.toDataURL('image/webp', 0.82)
+    if (!dataUrl.startsWith('data:image/')) throw new Error('CANVAS_UNAVAILABLE')
+    return dataUrl
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}

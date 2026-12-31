@@ -10,11 +10,22 @@ const menuRef = ref<HTMLElement | null>(null)
 
 const isApply = computed(() => route.path.startsWith('/apply'))
 const isRecords = computed(() => route.path.startsWith('/records'))
-const isAccount = computed(() => route.path.startsWith('/account') || route.path.startsWith('/bind'))
-const avatarStyle = computed(() => ({
-  background: `hsl(${store.state.avatar.hue} 38% 46%)`,
-}))
-const avatarText = computed(() => store.state.avatar.initials || store.state.account.displayName.slice(0, 1) || '同')
+const isAccount = computed(() => route.path.startsWith('/account'))
+const avatarStyle = computed(() => {
+  const avatar = store.state.avatar
+  if (avatar.dataUrl) {
+    return {
+      backgroundImage: `url("${avatar.dataUrl}")`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat',
+    }
+  }
+  return { background: `hsl(${avatar.hue} 38% 46%)` }
+})
+const avatarText = computed(() =>
+  store.state.avatar.dataUrl ? '' : store.state.avatar.initials || store.state.account.displayName.slice(0, 1) || '同',
+)
 
 function onDocumentPointer(event: PointerEvent): void {
   if (!menuRef.value?.contains(event.target as Node)) open.value = false

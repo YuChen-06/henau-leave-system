@@ -15,7 +15,7 @@ import type { EvidenceMeta, LeaveRecord } from '../types/leave'
 
 const PAGE_SIZE = 6
 const store = useLeaveStore()
-const { pushToast } = useToast()
+const { pushPreviewToast } = useToast()
 
 const currentPage = ref(1)
 const jumpPage = ref('1')
@@ -43,7 +43,7 @@ function goToPage(page: number): void {
 function jumpToPage(): void {
   const page = Number(jumpPage.value.trim())
   if (!Number.isInteger(page) || page < 1 || page > totalPages.value) {
-    pushToast(`请输入 1–${totalPages.value} 之间的页码`, 'warn')
+    pushPreviewToast(`请输入 1–${totalPages.value} 之间的页码`, 'warn')
     return
   }
   goToPage(page)
@@ -69,8 +69,8 @@ function confirmWithdraw(): void {
   withdrawOpen.value = false
   if (!target) return
   const withdrawn = store.withdrawRecord(target.id)
-  if (withdrawn) pushToast(`已撤回记录 ${target.leaveNumber}，当前状态为「已撤回」`, 'success')
-  else pushToast('撤回失败：只有待批准的记录可以撤回。', 'error')
+  if (withdrawn) pushPreviewToast(`已撤回记录 ${target.leaveNumber}，当前状态为「已撤回」`, 'success')
+  else pushPreviewToast('撤回失败：只有待批准的记录可以撤回。', 'error')
 }
 
 // —— 上传证明（纯本地，图片 ≤16MB） ——
@@ -110,7 +110,7 @@ async function onProofPicked(event: Event): Promise<void> {
   const validation = validateEvidenceFile(file)
   if (!validation.ok) {
     uploadError.value = validation.message
-    pushToast(validation.message, 'error')
+    pushPreviewToast(validation.message, 'error')
     input.value = ''
     return
   }
@@ -120,7 +120,7 @@ async function onProofPicked(event: Event): Promise<void> {
       thumb = await createThumbnail(file, 420)
     } catch {
       uploadError.value = '图片解析失败，请更换未损坏的 JPG、PNG、GIF 或 BMP 图片。'
-      pushToast(uploadError.value, 'error')
+      pushPreviewToast(uploadError.value, 'error')
       return
     }
     const id = makeId('evidence')
@@ -128,7 +128,7 @@ async function onProofPicked(event: Event): Promise<void> {
       await putEvidenceBlob(id, file)
     } catch {
       uploadError.value = '图片保存失败，请清理浏览器存储后重试。'
-      pushToast(uploadError.value, 'error')
+      pushPreviewToast(uploadError.value, 'error')
       return
     }
     const meta: EvidenceMeta = {
@@ -143,7 +143,7 @@ async function onProofPicked(event: Event): Promise<void> {
     }
     store.setEvidence(recordId, meta)
     uploadTargetId.value = ''
-    pushToast('证明图片上传成功', 'success')
+    pushPreviewToast('证明图片上传成功', 'success')
   } finally {
     input.value = ''
   }
@@ -175,14 +175,14 @@ async function previewProof(record: LeaveRecord): Promise<void> {
   try {
     const blob = await getEvidenceBlob(record.evidenceId)
     if (!blob) {
-      pushToast('证明图片已失效，请重新上传。', 'warn')
+      pushPreviewToast('证明图片已失效，请重新上传。', 'warn')
       return
     }
     objectUrl = URL.createObjectURL(blob)
     previewUrl.value = objectUrl
     previewOpen.value = true
   } catch {
-    pushToast('证明图片读取失败，请重试。', 'error')
+    pushPreviewToast('证明图片读取失败，请重试。', 'error')
   }
 }
 

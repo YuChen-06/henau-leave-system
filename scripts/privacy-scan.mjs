@@ -12,7 +12,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname } from 'node:path'
 
 const TEXT_EXT = new Set([
-  '', '.md', '.txt', '.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.vue', '.css',
+  '', '.md', '.txt', '.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.jsonc', '.vue', '.css',
   '.html', '.yml', '.yaml', '.toml', '.sh', '.py', '.xml', '.svg',
 ])
 const DOC_EXT = new Set(['.md', '.txt'])
@@ -22,6 +22,8 @@ const SKIP_CONTENT = new Set(['package-lock.json'])
 
 const SENSITIVE_PATH = [
   /(^|\/)\.env(\.|$)/i,
+  /(^|\/)\.dev\.vars(\.|$)/i,
+  /(^|\/)\.wrangler(\/|$)/i,
   /(^|\/)[^/]*(cookie|token|session|phpsessid|secret|credential)[^/]*$/i,
   /\.(db|sqlite3?|db-wal|db-shm|log|har|pcap|pcapng|tmp|bak|orig|rej|swp)$/i,
   /(^|\/)\.tmp-/i,
@@ -33,6 +35,8 @@ const SECRET_PATTERNS = [
   ['Bearer 令牌', /Authorization["']?\s*[:=]\s*["']?Bearer\s+[A-Za-z0-9._-]{12,}/i],
   ['私钥块', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ['云厂商 AccessKey', /AKIA[0-9A-Z]{16}/],
+  ['Cloudflare API Token 赋值', /\bCLOUDFLARE_(?:API_)?TOKEN\s*[:=]\s*["']?[A-Za-z0-9_-]{20,}/i],
+  ['Cloudflare 账户/区域 ID', /\b(?:account_id|zone_id|ACCOUNT_ID|ZONE_ID)\s*[:=]\s*["'][0-9a-f]{32}["']/i],
   ['硬编码长凭证', /(?:cookie|token|session|secret|password|passwd)\s*[:=]\s*["'][A-Za-z0-9_\-.]{24,}["']/i],
 ]
 const ID_CARD = /(?<![0-9A-Za-z])[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[0-9Xx](?![0-9A-Za-z])/g
