@@ -18,6 +18,47 @@ function pngSize(buffer: Buffer): { width: number; height: number } {
   return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) }
 }
 
+function jpegSize(buffer: Buffer): { width: number; height: number } {
+  expect(buffer.subarray(0, 2).toString('hex')).toBe('ffd8')
+  let offset = 2
+  while (offset < buffer.length - 9) {
+    if (buffer[offset] !== 0xff) {
+      offset += 1
+      continue
+    }
+    const marker = buffer[offset + 1]
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return { height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7) }
+    }
+    if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) {
+      offset += 2
+      continue
+    }
+    offset += 2 + buffer.readUInt16BE(offset + 2)
+  }
+  throw new Error('JPEG SOF marker not found')
+}
+
+function webpSize(buffer: Buffer): { width: number; height: number } {
+  expect(buffer.subarray(0, 4).toString('ascii')).toBe('RIFF')
+  expect(buffer.subarray(8, 12).toString('ascii')).toBe('WEBP')
+  const chunk = buffer.subarray(12, 16).toString('ascii')
+  if (chunk === 'VP8X') {
+    return { width: 1 + buffer.readUIntLE(24, 3), height: 1 + buffer.readUIntLE(27, 3) }
+  }
+  if (chunk === 'VP8 ') {
+    expect(buffer.subarray(23, 26).toString('hex')).toBe('9d012a')
+    return { width: buffer.readUInt16LE(26) & 0x3fff, height: buffer.readUInt16LE(28) & 0x3fff }
+  }
+  throw new Error(`Unsupported WebP chunk: ${chunk}`)
+}
+
+function imageSize(format: 'png' | 'jpeg' | 'webp', buffer: Buffer): { width: number; height: number } {
+  if (format === 'png') return pngSize(buffer)
+  if (format === 'jpeg') return jpegSize(buffer)
+  return webpSize(buffer)
+}
+
 test('8 组机型预设、自定义宽高与窄屏自动无壳逐一切换无溢出', async ({ page }) => {
   const errors = trackErrors(page)
   await page.setViewportSize({ width: 1360, height: 960 })
@@ -172,83 +213,49 @@ test('日期弹层整十分钟与原版结构、证明上传校验、删除重�
   expect(errors).toEqual([])
 })
 
-test('纯净视口/整页与 1×/2× 倍率 PNG / JPEG / WebP 导出，尺寸与文件头正确且不含外壳', async ({ page }) => {
-  test.setTimeout(180_000)
+test('纯净视口/整页 × 1×/2×/3× × PNG/JPEG/WebP 全矩阵导出，尺寸与文件头正确', async ({ page }) => {
+  test.setTimeout(240_000)
   const errors = trackErrors(page)
   await page.setViewportSize({ width: 1360, height: 960 })
   await page.goto('/apply')
   await page.locator('[data-testid="wb-tab-export"]').click()
   await expect(page.locator('[data-testid="wb-export-panel"]')).toBeVisible()
 
-  const downloadPng = async (): Promise<Buffer> => {
-    const downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
-    await page.locator('[data-testid="wb-export-download"]').click()
-    const download = await downloadPromise
-    const path = await download.path()
-    expect(path).not.toBeNull()
-    expect(download.suggestedFilename()).toMatch(/^henau-leave-apply-(view|full)-390x\d+@[123]x-\d{8}-\d{6}\.png$/)
-    return readFile(path as string)
-  }
-
   await page.locator('[data-testid="wb-export-mode-viewport"]').click()
   await page.locator('[data-testid="wb-export-ratio"]').selectOption('1')
   await expect(page.locator('[data-testid="wb-export-output-size"]').first()).toHaveText('390 × 844 px')
   await expect(page.locator('[data-testid="wb-export-result"]')).toBeHidden()
-  const view1 = pngSize(await downloadPng())
-  expect(view1).toEqual({ width: 390, height: 844 })
-  await expect(page.locator('[data-testid="wb-export-result"]')).toBeVisible()
-
-  await page.locator('[data-testid="wb-export-ratio"]').selectOption('2')
-  const view2 = pngSize(await downloadPng())
-  expect(view2.width).toBe(780)
-  expect(Math.abs(view2.height - 1688)).toBeLessThanOrEqual(2)
-
-  await page.locator('[data-testid="wb-export-mode-full"]').click()
-  await page.locator('[data-testid="wb-export-ratio"]').selectOption('1')
-  const full1 = pngSize(await downloadPng())
-  expect(full1.width).toBe(390)
-  expect(full1.height).toBeGreaterThanOrEqual(844)
-  await expect(page.locator('[data-testid="wb-export-output-size"]').first()).toContainText('≥')
 
   const formats = [
+    { value: 'png', ext: 'png', header: '89504e47' },
     { value: 'jpeg', ext: 'jpg', header: 'ffd8ff' },
     { value: 'webp', ext: 'webp', header: '52494646' },
-    { value: 'png', ext: 'png', header: '89504e47' },
   ] as const
   for (const item of formats) {
     await page.locator('[data-testid="wb-export-format"]').selectOption(item.value)
     for (const mode of ['viewport', 'full'] as const) {
       await page.locator(`[data-testid="wb-export-mode-${mode}"]`).click()
-      await page.locator('[data-testid="wb-export-ratio"]').selectOption('1')
-      const downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
-      await page.locator('[data-testid="wb-export-download"]').click()
-      const download = await downloadPromise
-      expect(download.suggestedFilename()).toMatch(new RegExp(`^henau-leave-apply-${mode === 'viewport' ? 'view' : 'full'}-390x\\d+@1x-\\d{8}-\\d{6}\\.${item.ext}$`))
-      const buffer = await readFile(await download.path() as string)
-      expect(buffer.subarray(0, item.header.length / 2).toString('hex')).toBe(item.header)
-      if (item.value === 'png') {
-        const size = pngSize(buffer)
-        expect(size.width).toBe(390)
-        if (mode === 'viewport') expect(size.height).toBe(844)
-        else expect(size.height).toBeGreaterThanOrEqual(844)
-      } else if (item.value === 'jpeg') {
-        let size = 2
-        while (size < buffer.length - 8) {
-          if (buffer[size] !== 0xff) break
-          const marker = buffer[size + 1]
-          const length = buffer.readUInt16BE(size + 2)
-          if (marker >= 0xc0 && marker <= 0xc3) {
-            expect(buffer.readUInt16BE(size + 7)).toBe(390)
-            if (mode === 'viewport') expect(buffer.readUInt16BE(size + 5)).toBe(844)
-            break
-          }
-          size += 2 + length
-        }
+      for (const ratio of [1, 2, 3] as const) {
+        await page.locator('[data-testid="wb-export-ratio"]').selectOption(String(ratio))
+        const width = 390 * ratio
+        const height = 844 * ratio
+        await expect(page.locator('[data-testid="wb-export-output-size"]').first()).toHaveText(
+          mode === 'viewport' ? `${width} × ${height} px` : `${width} × ≥${height} px`,
+        )
+        const downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
+        await page.locator('[data-testid="wb-export-download"]').click()
+        const download = await downloadPromise
+        expect(download.suggestedFilename()).toMatch(
+          new RegExp(`^henau-leave-apply-${mode === 'viewport' ? 'view' : 'full'}-390x\\d+@${ratio}x-\\d{8}-\\d{6}\\.${item.ext}$`),
+        )
+        const buffer = await readFile(await download.path() as string)
+        expect(buffer.subarray(0, item.header.length / 2).toString('hex')).toBe(item.header)
+        const size = imageSize(item.value, buffer)
+        expect(size.width, `${item.value}/${mode}@${ratio}x width`).toBe(width)
+        if (mode === 'viewport') expect(size.height, `${item.value}@${ratio}x height`).toBe(height)
+        else expect(size.height, `${item.value} full@${ratio}x height`).toBeGreaterThanOrEqual(height)
+        await expect(page.locator('[data-testid="wb-export-result"] img')).toBeVisible()
       }
-      if (item.value === 'webp') {
-        expect(buffer.subarray(8, 12).toString('ascii')).toBe('WEBP')
-      }
-      await expect(page.locator('[data-testid="wb-export-result"] img')).toBeVisible()
     }
   }
   expect(errors).toEqual([])

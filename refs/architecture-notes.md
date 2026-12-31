@@ -202,7 +202,7 @@ interface LeaveState {
 | `npm run typecheck` | `vue-tsc --noEmit` 全量类型检查 |
 | `npm run test:unit` | 59 项（6 个文件）：整 10 分钟/时间校验 24、证据文件规则 9、编号 3、批假人格式 2、Toast 队列与清空 1、请假字段校验 20 |
 | `npm run build` | 类型检查 + Vite 生产构建 |
-| `npm run test:e2e` | 8 项 Playwright：`strict-replica.spec.ts` 3 项（四页面原版结构/无本地文案/无溢出/console 0；请假/销假/账户/绑定细节；全屏精确铺满）；`workbench.spec.ts` 5 项（8 组预设+自定义宽高；侧栏编辑/主题切换与重置；整十分钟日期弹层/上传校验与刷新保留；视口/整页 × 1×/2×/3× × PNG/JPEG/WebP 导出尺寸、文件头与文件名；批假人姓名与天数说明编辑联动与持久化） |
+| `npm run test:e2e` | 8 项 Playwright：`strict-replica.spec.ts` 3 项（四页面原版结构/无本地文案/无溢出/console 0；请假/销假/账户/绑定细节；全屏精确铺满）；`workbench.spec.ts` 5 项（8 组预设+自定义宽高；侧栏编辑/主题切换与重置；整十分钟日期弹层/上传校验与刷新保留；视口/整页 × 1×/2×/3× × PNG/JPEG/WebP 全 18 组合的尺寸、文件头、文件名与连续导出纯净性；批假人姓名与天数说明编辑联动与持久化） |
 | `npm run scan:privacy` | 提交前扫描真实 Cookie、Token、学号、身份证号、手机号、审批人等模式 |
 
 隐私门禁与 Git 规范：分支 `main` + 功能分支；Conventional Commits（`feat(ui)`、`fix(upload)`、`refactor(css)`、`test(e2e)`、`docs(refs)` 等）小步提交；`.gitignore` 忽略 `*cookie*`、`*token*`、`*session*`、`*.db`、`*.sqlite*`、`.env*`、日志、截图、临时脚本、`node_modules/`、`dist/`、`__pycache__/` 等。
