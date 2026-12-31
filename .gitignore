@@ -72,7 +72,11 @@ debug-*
 # ── Dependencies & build outputs ──────────────────────────────────────────
 node_modules/
 dist/
+dist-single/
 dist-ssr/
+.wrangler/
+.dev.vars
+.dev.vars.*
 coverage/
 .vite/
 .vitest/
