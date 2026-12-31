@@ -185,6 +185,8 @@
 .app-viewport .account-classic .layui-container { background-color: #151617 !important; padding: 0 15px !important; }
 .app-viewport .account-classic .account-title { position: relative; border-color: transparent; }
 .app-viewport .account-classic .account-title:first-child { margin-top: 15px; }
+.app-viewport button#reset.layui-btn-primary { color: #fffafa; }
+.app-viewport.is-account .account-classic .bottom_line { border-bottom-color: #8e8e8e; }
 .app-viewport.is-account .account-classic .layui-elem-field legend {
   margin-left: 5px;
   padding: 0 10px;
