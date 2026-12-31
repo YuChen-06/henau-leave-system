@@ -1,6 +1,18 @@
 # 架构说明与路线图（纠偏后现状）
 
-> 更新：2026-12-31，与 `feat/workbench-ui-and-export-polish` 上的 UI 收口实现一致（已合并回 `main`）。上游页面结构与样式来源见同目录其他文档。
+> 更新：2026-12-31，与 `feat/workbench-ui-and-export-polish` 上的 UI 收口实现一致（已合并回 `main`）。
+>
+> **2026-12-31 产品级精简后现状（与下文早期章节冲突时以本节为准）**：
+> - 品牌：侧栏标题与页面 `<title>`、Hash 路由均为 `HENAU LeaveSystem`，副标题 `v1.2.1`；侧栏底部 `Layui · 纯本地运行` 与 `备份 / 导入 / 重置` 栏已移除。
+> - 侧栏三项：`机型`（8 预设 + 自定义宽高 + 窄屏/触屏全屏）、`内容编辑`（账户与头像、请假类型与批假人、默认折叠的「高级选项」）、`截图导出`（单一整页长图、默认 2×、PNG/JPEG/WebP）。
+> - 账户字段：`displayName/studentNumber/majorClass/phone/role/bindTime/pushEnabled`；`wechatId` 与独立 `avatar.initials` 已删，头像首字由 `avatarInitial(state.account.displayName)` 实时派生；旧 JSON 备份中的多余字段会被忽略并由 `validateState` 重建。
+> - 编辑：`ApplyPage` 姓名可直接输入并触发 store 的 `account.displayName ↔ applyDraft.name` 同步；批假人 `LayuiSelect allowCustom` 支持直接输入「姓名 (天数范围)」，由 `onApproverCustom` 更新当前批假人或新增条目。`applyDraft.reason`、请假类型、时间、证明继续在预览内编辑。
+> - 销假页：静态示例，`RecordsPage` 只渲染前 4 条 `store.state.records.slice(0, 4)`，`RecordCard` 只显示编号、状态徽标、开始/截止时间两行；无展开详情、上传、撤回、销假、分页。`ReportDialog.vue`、`RecordEditorModal.vue`、`lib/records.ts`、`LocalDataModal.vue`、`useLocalDataModal.ts` 及 store 的销假/记录 CRUD 动作均已删除。
+> - 高级选项（`WorkbenchContentPanel.vue` 的 `details[data-testid="wb-advanced"]`，默认折叠）：消息推送、三页横幅、缘由占位、导出倍率（共享 `useExportRatio`）、JSON 备份导出/导入、恢复默认数据；提示与确认沿用 `useToast()` 工作台浮层。
+> - 导出：`WorkbenchExportPanel.vue` 无「当前视口/整页」和倍率控件，始终整页长图；倍率从 `useExportRatio` 读取（默认 2×），格式仅显示 PNG / JPEG / WebP，文件名 `henau-leave-<page>-<w>x<h>@<ratio>x-<yyyyMMdd-HHmmss>.<ext>`。
+> - 测试：`tests/unit` 6 个文件 56 条；Playwright 10 条（`workbench`、`strict-replica`、`theme-toast-avatar`、`render-review`）；离线单文件烟测检查 `HENAU LeaveSystem` 与 4 张静态卡片。
+>
+> 下文第 2 节起的组件树、侧栏分工与销假流程保留了同日早些时候完整交互版的记录，已被上述精简方案取代。
 
 ## 1. 目标与硬边界
 

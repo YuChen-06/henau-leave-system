@@ -1,10 +1,9 @@
-/* 原版 DOM 结构所需、但上游内联 <style> 未覆盖的版面规则（销假卡片 / 分页 / 账户 / 绑定）。
+/* 原版 DOM 结构所需、但上游内联 <style> 未覆盖的版面规则（销假卡片 / 账户 / 绑定）。
    仅作用于 .app-viewport 内部；所有色值与 classic-upstream.css 的暗色基线一致。 */
-
-/* ── 销假页：.leave_item_bg 内 10px 行距的 Layui 卡片 ── */
-.app-viewport .records-classic { min-height: 100%; background: #191919; }
+/* ── 销假页：极简静态示例卡片（仅外观与状态徽标，无业务操作） ── */
+.app-viewport .records-classic { min-height: 100%; padding: 10px 10px 15px; background: #191919; }
 .app-viewport .records-classic .records-quote {
-  margin: 10px 10px 0;
+  margin: 0 0 10px;
   padding: 15px;
   border-left: 5px solid #009688 !important;
   border-radius: 2px;
@@ -14,171 +13,58 @@
   line-height: 22px;
   word-break: break-word;
 }
-.app-viewport .records-classic .leave_item_bg {
-  margin: 10px;
-  padding: 15px;
-  background-color: #151617 !important;
-}
-.app-viewport .records-classic #leave_list_div.layui-row.layui-col-space10 { margin: -5px; }
-.app-viewport .records-classic .record-col.layui-col-md12 { float: none; width: 100%; padding: 5px; }
-.app-viewport .records-classic .record-col > .layui-card {
+.app-viewport .records-classic .records-list { display: flex; flex-direction: column; gap: 1px; }
+.app-viewport .records-classic .record-card {
   margin: 0;
   border-radius: 2px;
   background-color: #2d3132 !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  color: rgb(191, 191, 191);
 }
 .app-viewport .records-classic .card_header {
-  position: relative;
-  padding: 10px 15px;
-  border-top: 0;
-  border-radius: 0;
-  background: transparent;
-  color: rgb(191, 191, 191);
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.app-viewport .records-classic .card_header:focus-visible { outline: 1px solid #7bc5ae; outline-offset: -2px; }
-.app-viewport .records-classic .card-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 30px;
-  margin: 0;
-  font-size: 14px;
-  line-height: 30px;
+  min-height: 37px;
+  padding: 8px 15px;
+  border-top: 0;
+  border-radius: 0;
+  background: transparent;
+  color: rgb(191, 191, 191);
+  cursor: default;
+  user-select: text;
 }
-.app-viewport .records-classic .card-line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.app-viewport .records-classic .card-badge {
+.app-viewport .records-classic .record-number { min-width: 0; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
+.app-viewport .records-classic .record-status-badge {
   flex: none;
   height: 18px;
   margin: 0;
   padding: 0 6px;
   border-radius: 1px;
+  color: #fff !important;
   font-size: 12px;
   font-weight: 400;
   line-height: 18px;
   white-space: nowrap;
 }
-.app-viewport .records-classic .record_detail {
+.app-viewport .records-classic .badge-blue { background-color: #0080e0 !important; }
+.app-viewport .records-classic .badge-orange { background-color: #c09020 !important; }
+.app-viewport .records-classic .badge-red { background-color: #d00000 !important; }
+.app-viewport .records-classic .badge-green { background-color: #009688 !important; }
+.app-viewport .records-classic .badge-gray { background-color: #8a8a8a !important; }
+.app-viewport .records-classic .record-card .layui-card-body {
+  margin: 0;
   padding: 10px 15px;
   border-top: 1.2px solid #9f9f9f;
   border-radius: 0 0 2px 2px;
   background: transparent;
+  color: rgb(191, 191, 191);
   font-size: 14px;
-}
-.app-viewport .records-classic .record_detail .layui-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 30px;
   line-height: 30px;
 }
-.app-viewport .records-classic .record_detail .line-label { flex: none; max-width: 50%; }
-.app-viewport .records-classic .record_detail .line-value {
-  min-width: 0;
-  text-align: right;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-.app-viewport .records-classic .record_detail .auto_break { text-indent: 2em; }
-.app-viewport .records-classic .record_detail .bottom_line--block { display: block; }
-.app-viewport .records-classic .record_detail .bottom_line--block .line-value { display: block; text-align: right; }
-.app-viewport .records-classic .record_detail .evidence_link_font { color: #2060d0; cursor: pointer; }
-.app-viewport .records-classic .record_detail .evidence_link_font:hover { color: #4a82e0; }
-.app-viewport .records-classic .record_detail .overdue_text { color: #d00000; }
-.app-viewport .records-classic .button_div {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 10px 0 5px;
-  padding: 0;
-}
-.app-viewport .records-classic .button_body {
-  flex: 1 1 0;
-  float: none !important;
-  min-width: 0;
-  height: 38px;
-  margin: 0 !important;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 2px;
-  font-size: 14px;
-  line-height: 38px;
-  text-align: center;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.app-viewport .records-classic .button_body.layui-btn-warm { background-color: #967110 !important; color: rgb(191, 191, 191) !important; }
-.app-viewport .records-classic .button_body.upload_button { background-color: #006057 !important; color: rgb(191, 191, 191) !important; }
+.app-viewport .records-classic .record-card .layui-card-body p { margin: 0; }
 .app-viewport .records-classic .records-empty { padding: 48px 15px; color: #999; text-align: center; }
-.app-viewport .records-classic .records-upload-error { margin: 0 10px 10px; color: #ff6b6b; font-size: 12px; line-height: 18px; }
-.app-viewport .records-classic .proof-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-
-/* 分页（Layui laypage 结构，深色原版覆盖已在 upstream 中） */
-.app-viewport .records-classic #pagebar.layui-laypage { display: block; margin: 10px 0 0; padding: 0 2px 8px; text-align: center; font-size: 12px; }
-.app-viewport .records-classic #pagebar.layui-laypage a,
-.app-viewport .records-classic #pagebar.layui-laypage > span {
-  display: inline-block;
-  height: 28px;
-  margin: 0 1.5px 5px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 5px;
-  font-size: 12px;
-  line-height: 28px;
-  vertical-align: top;
-}
-.app-viewport .records-classic #pagebar.layui-laypage a { color: rgb(191, 191, 191) !important; background-color: #383d3f !important; cursor: pointer; }
-.app-viewport .records-classic #pagebar.layui-laypage a:hover { color: #fffafa !important; }
-.app-viewport .records-classic #pagebar.layui-laypage a.layui-disabled,
-.app-viewport .records-classic #pagebar.layui-laypage a.layui-disabled:hover { color: #666 !important; cursor: default; }
-.app-viewport .records-classic #pagebar .layui-laypage-count { margin: 0 2px 5px 0; padding: 0; background-color: transparent !important; color: rgb(191, 191, 191) !important; }
-.app-viewport .records-classic #pagebar .layui-laypage-curr { position: relative; min-width: 26px; margin: 0 1.5px 5px; padding: 0 7px; border-radius: 0; background-color: #383d3f; }
-.app-viewport .records-classic #pagebar .layui-laypage-curr em { position: relative; z-index: 1; color: rgb(191, 191, 191) !important; font-style: normal; }
-.app-viewport .records-classic #pagebar .layui-laypage-curr .layui-laypage-em { position: absolute; inset: 0; border-radius: 0; background-color: #191919 !important; }
-.app-viewport .records-classic #pagebar.layui-laypage .layui-laypage-skip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 28px;
-  margin: 0 1px 5px;
-  padding: 0;
-  border-radius: 0;
-  background-color: transparent !important;
-  color: rgb(191, 191, 191) !important;
-  line-height: 28px;
-  white-space: nowrap;
-}
-.app-viewport .records-classic #pagebar .layui-laypage-skip input.layui-input {
-  width: 30px;
-  height: 28px;
-  margin: 0;
-  padding: 0 2px;
-  border: 1px solid #383d3f;
-  border-radius: 2px;
-  background-color: #2d3132 !important;
-  color: rgb(191, 191, 191) !important;
-  font-size: 12px;
-  line-height: 28px;
-  text-align: center;
-}
-.app-viewport .records-classic #pagebar .layui-laypage-btn {
-  height: 28px;
-  margin: 0;
-  padding: 0 6px;
-  border: 1px solid #383d3f;
-  border-radius: 2px;
-  background-color: #383d3f !important;
-  color: rgb(191, 191, 191) !important;
-  font-size: 12px;
-  line-height: 28px;
-  cursor: pointer;
-}
 
 /* ── 账户页：容器内信息 + 容器外版本号 ── */
 .app-viewport .account-classic { min-height: 100%; background: #191919; }

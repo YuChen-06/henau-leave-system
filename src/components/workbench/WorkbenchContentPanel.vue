@@ -2,70 +2,35 @@
 import { computed, ref } from 'vue'
 import ApplyConfigPanel from '../apply/ApplyConfigPanel.vue'
 import ConfirmDialog from '../ui/ConfirmDialog.vue'
-import RecordEditorModal from '../records/RecordEditorModal.vue'
-import { CalendarDays, ChevronDown, FileText, Megaphone, Pencil, Plus, RotateCcw, Upload, UserRound } from 'lucide-vue-next'
+import { ChevronDown, Download, Megaphone, Pencil, RotateCcw, SlidersHorizontal, Upload, UserRound } from 'lucide-vue-next'
 import { createAvatarDataUrl } from '../../lib/image'
 import { useLeaveStore } from '../../stores/leave'
 import { useToast } from '../../composables/useToast'
-import { LEAVE_STATUS_META, LEAVE_STATUS_OPTIONS, formatApproverLabel } from '../../lib/leave-meta'
-import { createBlankRecord } from '../../lib/records'
-import { formatDateTime } from '../../lib/datetime'
-import type { LeaveRecord, LeaveStatus } from '../../types/leave'
+import { downloadStateBackup } from '../../lib/export'
+import { MAX_IMPORT_BYTES, validateState } from '../../lib/state'
+import { avatarInitial } from '../../lib/avatar'
+import { exportRatio } from '../../composables/useExportRatio'
 
 const store = useLeaveStore()
 const { pushToast } = useToast()
-
-const draft = computed(() => store.state.applyDraft)
-const config = computed(() => store.state.applyConfig)
-const isSpecialType = computed(() => config.value.leaveTypes.find((item) => item.id === draft.value.leaveTypeId)?.special === true)
-const applyEvidence = computed(() => store.state.evidenceByKey.apply ?? null)
-
-function syncAfterTypeChange(): void {
-  const current = store.state.applyDraft
-  if (isSpecialType.value && !config.value.renewalOptions.some((item) => item.id === current.renewalId)) {
-    current.renewalId = config.value.renewalOptions[0]?.id ?? ''
-  }
-  store.syncRenewalStart()
-}
-
-function toLocalInput(value: string): string {
-  return value.trim().replace(' ', 'T').slice(0, 16)
-}
-
-function fromLocalInput(value: string): string {
-  return value ? value.replace('T', ' ') : ''
-}
-
-function onStartInput(event: Event): void {
-  draft.value.startTime = fromLocalInput((event.target as HTMLInputElement).value)
-}
-
-function onEndInput(event: Event): void {
-  draft.value.endTime = fromLocalInput((event.target as HTMLInputElement).value)
-}
-
-function clearApplyEvidence(): void {
-  void store.removeEvidence('apply')
-  pushToast('已清除申请草稿的证明图片', 'info')
-}
-
-// —— 头像：本地选图、压缩为小尺寸 data URL 并随状态持久化 ——
-const avatarFileInput = ref<HTMLInputElement | null>(null)
-const avatarError = ref('')
-const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp']
-const AVATAR_MAX_BYTES = 5 * 1024 * 1024
-
+const avatar = computed(() => store.state.avatar)
+const initial = computed(() => avatarInitial(store.state.account.displayName))
 const avatarPreviewStyle = computed(() => {
-  const avatar = store.state.avatar
-  if (avatar.dataUrl) {
+  if (avatar.value.dataUrl) {
     return {
-      backgroundImage: `url("${avatar.dataUrl}")`,
+      backgroundImage: `url("${avatar.value.dataUrl}")`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     }
   }
-  return { background: `hsl(${avatar.hue} 38% 42%)` }
+  return { background: `hsl(${avatar.value.hue} 38% 42%)` }
 })
+
+// 头像：仅保留本地选图、压缩为 data URL 与恢复首字；首字始终由姓名实时派生。
+const avatarFileInput = ref<HTMLInputElement | null>(null)
+const avatarError = ref('')
+const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 
 function chooseAvatar(): void {
   avatarError.value = ''
@@ -99,58 +64,82 @@ function resetAvatar(): void {
   pushToast('已恢复首字头像。', 'info')
 }
 
-// —— 销假记录：新增 / 编辑 / 删除 / 状态标签 ——
-const editorOpen = ref(false)
-const editorIsNew = ref(false)
-const editorRecord = ref<LeaveRecord | null>(null)
-function createRecord(): void {
-  editorRecord.value = createBlankRecord(store.state)
-  editorIsNew.value = true
-  editorOpen.value = true
-}
-function editRecord(record: LeaveRecord): void {
-  editorRecord.value = record
-  editorIsNew.value = false
-  editorOpen.value = true
-}
+// 高级选项：JSON 备份 / 导入与恢复默认数据只作用于当前浏览器。
+const backupInput = ref<HTMLInputElement | null>(null)
+const backupMessage = ref('')
+const backupError = ref('')
+const resetOpen = ref(false)
 
-const deleteOpen = ref(false)
-const deleteTarget = ref<LeaveRecord | null>(null)
-function askDelete(record: LeaveRecord): void {
-  deleteTarget.value = record
-  deleteOpen.value = true
-}
-async function confirmDelete(): Promise<void> {
-  const target = deleteTarget.value
-  deleteOpen.value = false
-  if (!target) return
-  let ok = false
+function downloadBackup(): void {
+  backupMessage.value = ''
+  backupError.value = ''
   try {
-    ok = await store.deleteRecord(target.id)
+    const filename = downloadStateBackup(store.state)
+    backupMessage.value = `已导出 JSON 备份：${filename}`
+    pushToast(backupMessage.value, 'success')
   } catch {
-    ok = false
+    backupError.value = '导出备份失败，请确认浏览器允许下载后重试。'
+    pushToast(backupError.value, 'error')
   }
-  if (ok) pushToast(`已删除记录 ${target.leaveNumber}`, 'success')
-  else pushToast('删除失败，记录可能已被移除。', 'error')
 }
 
-function setRecordStatus(record: LeaveRecord, event: Event): void {
-  const select = event.target as HTMLSelectElement
-  const next = Number(select.value) as LeaveStatus
-  if (!LEAVE_STATUS_OPTIONS.includes(next)) {
-    select.value = String(record.status)
+function pickBackup(): void {
+  backupMessage.value = ''
+  backupError.value = ''
+  backupInput.value?.click()
+}
+
+async function onBackupFileChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  backupMessage.value = ''
+  backupError.value = ''
+  if (!file) return
+  if (file.size > MAX_IMPORT_BYTES) {
+    backupError.value = `“${file.name}”超过 2MB 的备份上限。`
     return
   }
-  record.status = next
-  if ((next === 4 || next === 6) && !record.reportTime) record.reportTime = formatDateTime(new Date())
-  pushToast(`记录 ${record.leaveNumber} 已标记为「${LEAVE_STATUS_META[next].label}」`, 'success')
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(await file.text())
+  } catch {
+    backupError.value = 'JSON 解析失败：请检查备份文件是否完整。'
+    return
+  }
+  const result = validateState(parsed)
+  if (!result.ok) {
+    backupError.value = `校验未通过：${result.error}`
+    return
+  }
+  try {
+    await store.importState(result.state)
+    backupMessage.value = `已导入备份：${result.state.records.length} 条记录、${result.state.applyConfig.leaveTypes.length} 种请假类型。`
+    pushToast('已导入 JSON 备份，页面内容已更新。', 'success')
+  } catch {
+    backupError.value = '导入失败，请稍后重试。'
+  }
+}
+
+async function confirmReset(): Promise<void> {
+  resetOpen.value = false
+  backupMessage.value = ''
+  backupError.value = ''
+  try {
+    await store.resetAll()
+    exportRatio.value = 2
+    backupMessage.value = '已恢复默认数据。'
+    pushToast('已恢复默认数据', 'success')
+  } catch {
+    backupError.value = '恢复默认数据失败，请刷新页面后重试。'
+  }
 }
 </script>
 
 <template>
   <div class="wbx" data-testid="wb-content-panel">
     <p class="wbx-lead">
-      <Pencil :size="13" />所有修改即时保存，并实时同步到右侧手机预览。
+      <Pencil :size="13" />所有修改即时保存，并实时同步到右侧手机预览；也可以直接在预览里点击修改姓名、时间、类型、批假人和缘由。
     </p>
 
     <details class="wbx-group" open>
@@ -161,17 +150,14 @@ function setRecordStatus(record: LeaveRecord, event: Event): void {
       <div class="wbx-group-body">
         <div class="wbx-avatar-editor">
           <span class="wbx-avatar-preview" :style="avatarPreviewStyle" role="img" aria-label="当前头像预览">
-            <template v-if="!store.state.avatar.dataUrl">{{ store.state.avatar.initials || '农' }}</template>
+            <template v-if="!avatar.dataUrl">{{ initial }}</template>
           </span>
           <div class="wbx-avatar-fields">
             <label class="wbx-field">
-              <span class="wbx-label">头像首字</span>
-              <input v-model="store.state.avatar.initials" class="wbx-input" type="text" maxlength="4" data-testid="wb-avatar-initials" placeholder="如：农" />
+              <span class="wbx-label">头像色相 <em>{{ avatar.hue }}°</em></span>
+              <input v-model.number="avatar.hue" class="wbx-range" type="range" min="0" max="359" step="1" data-testid="wb-avatar-hue" aria-label="头像色相" />
             </label>
-            <label class="wbx-field">
-              <span class="wbx-label">头像色相 <em>{{ store.state.avatar.hue }}°</em></span>
-              <input v-model.number="store.state.avatar.hue" class="wbx-range" type="range" min="0" max="359" step="1" data-testid="wb-avatar-hue" aria-label="头像色相" />
-            </label>
+            <p class="wbx-hint">未上传头像时，首字自动取「姓名」的第一个字并实时更新。</p>
           </div>
         </div>
         <div class="wbx-avatar-actions">
@@ -189,7 +175,7 @@ function setRecordStatus(record: LeaveRecord, event: Event): void {
             <Upload :size="12" />上传头像
           </button>
           <button
-            v-if="store.state.avatar.dataUrl"
+            v-if="avatar.dataUrl"
             type="button"
             class="wbx-mini-btn"
             data-testid="wb-avatar-reset"
@@ -220,20 +206,26 @@ function setRecordStatus(record: LeaveRecord, event: Event): void {
             <input v-model="store.state.account.phone" class="wbx-input" type="tel" maxlength="11" data-testid="wb-account-phone" />
           </label>
           <label class="wbx-field">
-            <span class="wbx-label">微信号</span>
-            <input v-model="store.state.account.wechatId" class="wbx-input" type="text" maxlength="40" data-testid="wb-account-wechat" />
+            <span class="wbx-label">角色</span>
+            <input v-model="store.state.account.role" class="wbx-input" type="text" maxlength="30" data-testid="wb-account-role" />
           </label>
         </div>
-        <label class="wbx-field">
-          <span class="wbx-label">角色</span>
-          <input v-model="store.state.account.role" class="wbx-input" type="text" maxlength="30" data-testid="wb-account-role" />
-        </label>
       </div>
     </details>
 
     <details class="wbx-group">
       <summary class="wbx-summary">
-        <span><Megaphone :size="14" />横幅与提示文案</span>
+        <span><Megaphone :size="14" />请假类型与批假人</span>
+        <ChevronDown :size="14" class="wbx-chev" />
+      </summary>
+      <div class="wbx-group-body wbx-config-body">
+        <ApplyConfigPanel hide-placeholder />
+      </div>
+    </details>
+
+    <details class="wbx-group" data-testid="wb-advanced">
+      <summary class="wbx-summary">
+        <span><SlidersHorizontal :size="14" />高级选项</span>
         <ChevronDown :size="14" class="wbx-chev" />
       </summary>
       <div class="wbx-group-body">
@@ -260,110 +252,51 @@ function setRecordStatus(record: LeaveRecord, event: Event): void {
           <span class="wbx-label">绑定页提示横幅</span>
           <textarea v-model="store.state.registerNotice" class="wbx-textarea" rows="3" maxlength="1000" data-testid="wb-register-notice"></textarea>
         </label>
-      </div>
-    </details>
-
-    <details class="wbx-group">
-      <summary class="wbx-summary">
-        <span><CalendarDays :size="14" />当前申请草稿</span>
-        <ChevronDown :size="14" class="wbx-chev" />
-      </summary>
-      <div class="wbx-group-body">
         <label class="wbx-field">
-          <span class="wbx-label">请假人姓名</span>
-          <input v-model="draft.name" class="wbx-input" type="text" maxlength="30" data-testid="wb-draft-name" />
-        </label>
-        <label class="wbx-field">
-          <span class="wbx-label">请假类型</span>
-          <select v-model="draft.leaveTypeId" class="wbx-select" data-testid="wb-draft-type" @change="syncAfterTypeChange">
-            <option v-for="item in config.leaveTypes" :key="item.id" :value="item.id">{{ item.label }}{{ item.special ? '（续假）' : '' }}</option>
+          <span class="wbx-label">截图导出倍率</span>
+          <select v-model.number="exportRatio" class="wbx-select" data-testid="wb-export-ratio-advanced">
+            <option :value="1">1×</option>
+            <option :value="2">2×</option>
+            <option :value="3">3×</option>
           </select>
         </label>
-        <label v-if="isSpecialType" class="wbx-field">
-          <span class="wbx-label">续假记录（开始时间自动对齐）</span>
-          <select v-model="draft.renewalId" class="wbx-select" data-testid="wb-draft-renewal" @change="store.syncRenewalStart()">
-            <option value="" disabled>请选择续假记录</option>
-            <option v-for="item in config.renewalOptions" :key="item.id" :value="item.id">{{ item.label }}（{{ item.endTime }}）</option>
-          </select>
-        </label>
-        <div class="wbx-grid-2">
-          <label class="wbx-field">
-            <span class="wbx-label">开始时间</span>
-            <input class="wbx-input wbx-datetime" type="datetime-local" step="600" :value="toLocalInput(draft.startTime)" :disabled="isSpecialType" data-testid="wb-draft-start" @input="onStartInput" />
-          </label>
-          <label class="wbx-field">
-            <span class="wbx-label">截止时间</span>
-            <input class="wbx-input wbx-datetime" type="datetime-local" step="600" :value="toLocalInput(draft.endTime)" data-testid="wb-draft-end" @input="onEndInput" />
-          </label>
+
+        <div class="wbx-data-actions">
+          <input
+            ref="backupInput"
+            class="wbx-file-input"
+            type="file"
+            accept=".json,application/json"
+            tabindex="-1"
+            aria-hidden="true"
+            data-testid="wb-import-file"
+            @change="onBackupFileChange"
+          />
+          <button type="button" class="wbx-mini-btn" data-testid="wb-download-backup" @click="downloadBackup">
+            <Download :size="12" />导出 JSON 备份
+          </button>
+          <button type="button" class="wbx-mini-btn" data-testid="wb-choose-backup" @click="pickBackup">
+            <Upload :size="12" />导入 JSON 备份
+          </button>
+          <button type="button" class="wbx-mini-btn danger" data-testid="wb-reset-data" @click="resetOpen = true">
+            <RotateCcw :size="12" />恢复默认数据
+          </button>
         </div>
-        <label class="wbx-field">
-          <span class="wbx-label">批假人</span>
-          <select v-model="draft.approverId" class="wbx-select" data-testid="wb-draft-approver">
-            <option v-for="item in config.approvers" :key="item.id" :value="item.id">{{ formatApproverLabel(item) }}</option>
-          </select>
-        </label>
-        <label class="wbx-field">
-          <span class="wbx-label">请假缘由 <em>{{ draft.reason.length }} / 1000</em></span>
-          <textarea v-model="draft.reason" class="wbx-textarea" rows="4" maxlength="1000" data-testid="wb-draft-reason"></textarea>
-        </label>
-        <div v-if="applyEvidence" class="wbx-evidence-line">
-          <img :src="applyEvidence.previewDataUrl" alt="申请草稿证明缩略图" />
-          <span>{{ applyEvidence.name }}</span>
-          <button type="button" class="wbx-mini-btn danger" data-testid="wb-clear-apply-evidence" @click="clearApplyEvidence">清除证明</button>
-        </div>
-        <p class="wbx-hint">开始/截止时间在侧栏按 10 分钟步进快捷修改；需要日历与整十分钟档位选择时，请点手机预览里的时间字段。</p>
+        <p v-if="backupMessage" class="wbx-hint" role="status" data-testid="wb-backup-message">{{ backupMessage }}</p>
+        <p v-if="backupError" class="wbx-error" role="alert" data-testid="wb-backup-error">{{ backupError }}</p>
+        <p class="wbx-hint">JSON 备份仅包含页面文字、记录与缩略图元数据；原始证明图片与头像仍只保存在当前浏览器。</p>
       </div>
     </details>
 
-    <details class="wbx-group">
-      <summary class="wbx-summary">
-        <span><FileText :size="14" />请假类型、批假人与续假条目</span>
-        <ChevronDown :size="14" class="wbx-chev" />
-      </summary>
-      <div class="wbx-group-body wbx-config-body">
-        <ApplyConfigPanel hide-placeholder />
-      </div>
-    </details>
-
-    <details class="wbx-group">
-      <summary class="wbx-summary">
-        <span><FileText :size="14" />销假记录 <small>{{ store.state.records.length }} 条</small></span>
-        <ChevronDown :size="14" class="wbx-chev" />
-      </summary>
-      <div class="wbx-group-body">
-        <button type="button" class="wbx-add-btn" data-testid="wb-add-record" @click="createRecord">
-          <Plus :size="14" />新增销假记录
-        </button>
-        <p v-if="store.state.records.length === 0" class="wbx-hint">暂无记录。点击上方按钮新增，或在手机「销假」页提交请假申请后自动生成。</p>
-        <div v-else class="wbx-record-list">
-          <div v-for="record in store.state.records" :key="record.id" class="wbx-record" data-testid="wb-record-row">
-            <div class="wbx-record-top">
-              <strong>{{ record.leaveNumber }}</strong>
-              <span class="wbx-record-type">{{ record.leaveType }}</span>
-            </div>
-            <div class="wbx-record-meta">{{ record.student.name }} · {{ record.startTime }} → {{ record.endTime }}</div>
-            <div class="wbx-record-actions">
-              <select class="wbx-select wbx-status-select" :value="record.status" :aria-label="`修改 ${record.leaveNumber} 的状态标签`" :data-testid="`wb-record-status-${record.id}`" @change="setRecordStatus(record, $event)">
-                <option v-for="status in LEAVE_STATUS_OPTIONS" :key="status" :value="status">{{ LEAVE_STATUS_META[status].label }}</option>
-              </select>
-              <button type="button" class="wbx-mini-btn" :data-testid="`wb-record-edit-${record.id}`" @click="editRecord(record)">编辑</button>
-              <button type="button" class="wbx-mini-btn danger" :data-testid="`wb-record-delete-${record.id}`" @click="askDelete(record)">删除</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </details>
-
-    <RecordEditorModal :open="editorOpen" :record="editorRecord" :is-new="editorIsNew" @close="editorOpen = false" />
     <ConfirmDialog
-      :open="deleteOpen"
-      title="删除这条销假记录？"
-      :message="`记录 ${deleteTarget?.leaveNumber ?? ''} 删除后无法恢复，本地保存的证明图片也会一并清理。`"
-      confirm-text="删除记录"
-      cancel-text="保留记录"
+      :open="resetOpen"
+      title="恢复默认数据？"
+      message="将清空当前浏览器里的全部编辑、头像、销假示例与证明缓存，并恢复内置默认数据；此操作不可撤销。"
+      confirm-text="恢复默认"
+      cancel-text="取消"
       tone="danger"
-      @confirm="confirmDelete"
-      @cancel="deleteOpen = false"
+      @confirm="confirmReset"
+      @cancel="resetOpen = false"
     />
   </div>
 </template>
@@ -377,7 +310,6 @@ function setRecordStatus(record: LeaveRecord, event: Event): void {
 .wbx-summary::-webkit-details-marker { display: none; }
 .wbx-summary > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .wbx-summary > span > svg { flex: none; color: var(--text-muted); }
-.wbx-summary small { color: var(--text-faint); font-size: 10.5px; font-weight: 400; }
 .wbx-summary:hover { background: var(--surface-2); }
 .wbx-summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .wbx-chev { flex: none; color: var(--text-faint); transition: transform 0.15s ease; }
@@ -392,35 +324,20 @@ function setRecordStatus(record: LeaveRecord, event: Event): void {
 .wbx-input, .wbx-select, .wbx-textarea { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12.5px; line-height: 1.5; }
 .wbx-textarea { resize: vertical; min-height: 56px; }
 .wbx-input:focus, .wbx-select:focus, .wbx-textarea:focus { outline: none; border-color: var(--primary); }
-.wbx-input:disabled { background: var(--surface-3); color: var(--text-faint); cursor: not-allowed; }
-.wbx-datetime { padding-right: 4px; font-size: 11px; }
 .wbx-avatar-editor { display: flex; align-items: center; gap: 10px; }
 .wbx-avatar-preview { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 1px solid var(--border-strong); border-radius: 50%; color: #fff; font-size: 18px; font-weight: 600; background-size: cover; background-position: center; }
-.wbx-avatar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.wbx-avatar-fields { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; }
+.wbx-avatar-actions, .wbx-data-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .wbx-file-input { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .wbx-error { margin: 0; color: var(--danger-strong); font-size: 11px; line-height: 1.5; }
-.wbx-avatar-fields { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; }
 .wbx-range { width: 100%; height: 20px; margin: 0; accent-color: var(--primary); cursor: pointer; }
 .wbx-check-field { justify-content: flex-end; }
 .wbx-check-row { display: flex; align-items: center; gap: 6px; min-height: 34px; color: var(--text); font-size: 12px; }
 .wbx-check-row input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
 .wbx-hint { margin: 0; color: var(--text-faint); font-size: 10.5px; line-height: 1.6; }
-.wbx-evidence-line { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
-.wbx-evidence-line img { flex: none; width: 34px; height: 34px; border-radius: 2px; object-fit: cover; }
-.wbx-evidence-line span { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.wbx-mini-btn, .wbx-add-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; font-size: 11.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.wbx-mini-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; font-size: 11.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .wbx-mini-btn:hover { border-color: var(--primary); color: var(--primary-strong); }
 .wbx-mini-btn.danger { color: var(--danger-strong); }
 .wbx-mini-btn.danger:hover { border-color: var(--danger); background: transparent; }
-.wbx-mini-btn:focus-visible, .wbx-add-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
-.wbx-add-btn { width: 100%; min-height: 32px; border-style: dashed; color: var(--text-muted); }
-.wbx-add-btn:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-strong); }
-.wbx-record-list { display: flex; flex-direction: column; gap: 7px; }
-.wbx-record { display: flex; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
-.wbx-record-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.wbx-record-top strong { color: var(--text); font-size: 12px; font-weight: 600; }
-.wbx-record-type { overflow: hidden; color: var(--text-muted); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
-.wbx-record-meta { overflow: hidden; color: var(--text-faint); font-size: 10.5px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
-.wbx-record-actions { display: flex; align-items: center; gap: 5px; }
-.wbx-status-select { flex: 1; min-width: 0; min-height: 28px; padding: 4px 6px; font-size: 11px; }
+.wbx-mini-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 </style>

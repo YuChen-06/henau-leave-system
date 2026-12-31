@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check, Download, FileCheck2, Monitor, MonitorCog, Moon, Pencil, Sun } from 'lucide-vue-next'
-import LocalDataModal from './LocalDataModal.vue'
-import { useLocalDataModal } from '../composables/useLocalDataModal'
 import WorkbenchContentPanel from './workbench/WorkbenchContentPanel.vue'
 import WorkbenchExportPanel from './workbench/WorkbenchExportPanel.vue'
 import { useLeaveStore } from '../stores/leave'
@@ -18,7 +16,6 @@ import {
 const FRAME_PADDING = 10
 const store = useLeaveStore()
 const preview = useDevicePreview()
-const { openLocalDataModal } = useLocalDataModal()
 type WorkbenchTab = 'devices' | 'content' | 'export'
 const activeTab = ref<WorkbenchTab>('devices')
 
@@ -183,8 +180,8 @@ function syncDraftFromStore(): void {
             <FileCheck2 :size="20" :stroke-width="1.75" />
           </div>
           <div class="wb-brand-copy">
-            <p class="wb-eyebrow">HENAU · LeaveSystem v1.2.1</p>
-            <h1 class="wb-title">本地复刻调试台</h1>
+            <p class="wb-eyebrow">v1.2.1</p>
+            <h1 class="wb-title">HENAU LeaveSystem</h1>
           </div>
         </div>
         <div class="wb-theme-switch" role="group" aria-label="界面主题" data-testid="wb-theme-toggle">
@@ -304,10 +301,6 @@ function syncDraftFromStore(): void {
         <WorkbenchExportPanel />
       </div>
 
-      <footer class="wb-foot">
-        <span>Layui · 纯本地运行</span>
-        <button type="button" class="wb-foot-btn" data-testid="open-local-data" @click="openLocalDataModal">备份 / 导入 / 重置</button>
-      </footer>
     </aside>
 
     <main class="wb-main">
@@ -328,7 +321,6 @@ function syncDraftFromStore(): void {
         </p>
       </section>
     </main>
-    <LocalDataModal />
   </div>
 </template>
 

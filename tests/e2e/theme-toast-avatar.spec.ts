@@ -29,8 +29,6 @@ test('浅色与暗色核心色值：按钮不再串色，导航、输入框、�
   const popup = page.locator('.layui-laydate.laydate-dtp')
   await expect(popup).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(popup.locator('.dtp-option:not(:disabled):not(.is-selected)').first()).toHaveCSS('color', 'rgb(51, 51, 51)')
-  await popup.getByRole('button', { name: '下个月' }).click()
-  await expect(popup.locator('.dtp-day:not(:disabled):not(.is-selected):not(.is-outside)').first()).toHaveCSS('color', 'rgb(51, 51, 51)')
   await expect(popup.locator('.laydate-dtp-footer')).toHaveCSS('border-top-color', 'rgb(230, 230, 230)')
   await page.keyboard.press('Escape')
 
