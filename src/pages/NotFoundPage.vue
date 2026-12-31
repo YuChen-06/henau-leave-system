@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { RouterLink } from 'vue-router'
-import AppIcon from '../components/ui/AppIcon.vue'
+import { ArrowLeft, FileText, Pencil, Search, UserRound } from 'lucide-vue-next'
 
 const router = useRouter()
 
@@ -14,7 +14,7 @@ function goBack(): void {
   <div class="notfound-page" data-testid="notfound-page">
     <div class="nf-art" aria-hidden="true">
       <span class="nf-code">404</span>
-      <span class="nf-mark"><AppIcon name="search" :size="28" /></span>
+      <span class="nf-mark"><Search :size="28" /></span>
     </div>
     <p class="nf-eyebrow">PAGE NOT FOUND</p>
     <h1 class="nf-title">这个页面走丢了</h1>
@@ -22,16 +22,16 @@ function goBack(): void {
 
     <div class="nf-actions">
       <RouterLink to="/apply" class="btn btn-primary btn-block" data-testid="notfound-home">
-        <AppIcon name="pencil" :size="15" />返回请假申请
+        <Pencil :size="15" />返回请假申请
       </RouterLink>
       <button type="button" class="btn btn-ghost btn-block" data-testid="notfound-back" @click="goBack">
-        <AppIcon name="arrow-left" :size="15" />返回上一页
+        <ArrowLeft :size="15" />返回上一页
       </button>
     </div>
 
     <nav class="nf-links" aria-label="常用页面">
-      <RouterLink to="/records" class="nf-link"><AppIcon name="file" :size="15" />销假记录</RouterLink>
-      <RouterLink to="/account" class="nf-link"><AppIcon name="user" :size="15" />账户设置</RouterLink>
+      <RouterLink to="/records" class="nf-link"><FileText :size="15" />销假记录</RouterLink>
+      <RouterLink to="/account" class="nf-link"><UserRound :size="15" />账户设置</RouterLink>
     </nav>
 
     

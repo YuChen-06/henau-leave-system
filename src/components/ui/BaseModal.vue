@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { X } from 'lucide-vue-next'
 
 const props = withDefaults(
   defineProps<{
@@ -152,9 +153,7 @@ onBeforeUnmount(() => release(false))
             aria-label="关闭弹窗"
             @click="requestClose"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <X :size="18" :stroke-width="1.75" aria-hidden="true" />
           </button>
         </header>
         <div class="modal-body">

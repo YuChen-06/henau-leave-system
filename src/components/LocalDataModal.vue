@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import BaseModal from './ui/BaseModal.vue'
 import ConfirmDialog from './ui/ConfirmDialog.vue'
-import AppIcon from './ui/AppIcon.vue'
+import { Check, Download, FileText, RefreshCw, TriangleAlert, Upload } from 'lucide-vue-next'
 import { useLeaveStore } from '../stores/leave'
 import { useLocalDataModal } from '../composables/useLocalDataModal'
 import { useToast } from '../composables/useToast'
@@ -133,7 +133,7 @@ async function confirmReset(): Promise<void> {
   clearPending()
   importText.value = ''
   selectedName.value = ''
-  pushToast('已恢复演示默认数据')
+  pushToast('已恢复默认数据')
   closeLocalDataModal()
 }
 
@@ -164,7 +164,7 @@ watch(isOpen, (open) => {
     <div class="data-stack">
       <section class="data-card" aria-labelledby="data-export-title">
         <header class="card-head">
-          <span class="card-icon"><AppIcon name="download" :size="17" /></span>
+          <span class="card-icon"><Download :size="17" /></span>
           <div class="card-copy">
             <h3 id="data-export-title" class="card-title">导出 JSON 备份</h3>
             <p class="card-desc">包含全部可编辑内容、销假记录与缩略图元数据；原始证明图片 Blob 留在本机 IndexedDB，不写入备份。</p>
@@ -188,7 +188,7 @@ watch(isOpen, (open) => {
         />
         <div class="action-row">
           <button type="button" class="btn btn-primary btn-sm" data-testid="download-backup" @click="handleDownload">
-            <AppIcon name="download" :size="15" />下载 .json 备份
+            <Download :size="15" />下载 .json 备份
           </button>
           <button type="button" class="btn btn-ghost btn-sm" data-testid="copy-backup" @click="copyExport">
             复制 JSON 文本
@@ -198,7 +198,7 @@ watch(isOpen, (open) => {
 
       <section class="data-card" aria-labelledby="data-import-title">
         <header class="card-head">
-          <span class="card-icon"><AppIcon name="upload" :size="17" /></span>
+          <span class="card-icon"><Upload :size="17" /></span>
           <div class="card-copy">
             <h3 id="data-import-title" class="card-title">导入 JSON 备份</h3>
             <p class="card-desc">支持粘贴或选择 .json 文件，校验通过后才会替换当前数据。导入会清空当前页面里的本地证明原图缓存。</p>
@@ -216,7 +216,7 @@ watch(isOpen, (open) => {
         />
         <div class="action-row">
           <button type="button" class="btn btn-ghost btn-sm" data-testid="choose-import-file" @click="pickFile">
-            <AppIcon name="file" :size="15" />选择 JSON 文件
+            <FileText :size="15" />选择 JSON 文件
           </button>
           <span v-if="selectedName" class="file-name" :title="selectedName">{{ selectedName }}</span>
         </div>
@@ -232,11 +232,11 @@ watch(isOpen, (open) => {
           @input="onTextInput"
         />
         <p v-if="importError" class="import-error" role="alert" data-testid="import-error">
-          <AppIcon name="alert" :size="15" />{{ importError }}
+          <TriangleAlert :size="15" />{{ importError }}
         </p>
         <div v-if="pendingImport" class="import-preview" role="status" data-testid="import-preview">
           <div class="preview-copy">
-            <span class="preview-icon"><AppIcon name="check" :size="14" /></span>
+            <Check :size="14" />
             <span>{{ importSummary }}</span>
           </div>
           <button type="button" class="btn btn-danger btn-sm" data-testid="confirm-import" @click="confirmImport">
@@ -251,17 +251,18 @@ watch(isOpen, (open) => {
         </div>
       </section>
 
-      <section class="data-card data-card--danger" aria-labelledby="data-reset-title">
+      <section class="data-card" aria-labelledby="data-reset-title">
         <header class="card-head">
-          <span class="card-icon card-icon--danger"><AppIcon name="refresh" :size="17" /></span>
+          <span class="card-icon"><RefreshCw :size="17" /></span>
           <div class="card-copy">
-            <h3 id="data-reset-title" class="card-title">重置为演示默认值</h3>
-            <p class="card-desc">清除所有本地编辑、上传记录与证明缩略图，恢复内置的示例账户、请假配置、9 条演示记录与默认主题。</p>
+            <h3 id="data-reset-title" class="card-title">恢复默认数据</h3>
+            <p class="card-desc">清除所有本地编辑、上传记录与证明缩略图，恢复内置示例账户、请假配置、示例记录与默认主题。</p>
           </div>
         </header>
-        <div class="action-row">
-          <button type="button" class="btn btn-ghost btn-sm danger-text" data-testid="request-reset" @click="resetOpen = true">
-            恢复演示默认值
+        <div class="reset-row">
+          <span class="tiny-note">此操作只会影响当前浏览器中的本地数据。</span>
+          <button type="button" class="btn btn-sm reset-btn" data-testid="request-reset" @click="resetOpen = true">
+            <RefreshCw :size="14" />恢复默认数据
           </button>
         </div>
       </section>
@@ -269,7 +270,7 @@ watch(isOpen, (open) => {
 
     <ConfirmDialog
       :open="resetOpen"
-      title="恢复演示默认值？"
+      title="恢复默认数据？"
       message="将清空所有本地编辑、销假记录与证明缓存，恢复为内置示例数据；此操作不可撤销。"
       confirm-text="清空并恢复"
       tone="danger"
@@ -280,189 +281,30 @@ watch(isOpen, (open) => {
 </template>
 
 <style scoped>
-.data-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.data-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-}
-.data-card--danger {
-  border-color: var(--danger-border);
-  background: var(--danger-soft);
-}
-.card-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-.card-icon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--primary-soft);
-  color: var(--primary-strong);
-}
-.card-icon--danger {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-.card-copy {
-  min-width: 0;
-}
-.card-title {
-  margin: 0;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-.card-desc {
-  margin: 3px 0 0;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-.count-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.count-row span {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 3px;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--text-muted);
-  font-size: 11.5px;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-.count-row b {
-  color: var(--text);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.code-area {
-  display: block;
-  width: 100%;
-  min-height: 96px;
-  padding: 10px 11px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.55;
-  resize: vertical;
-  word-break: break-all;
-}
-.code-area:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--focus-ring);
-}
-.code-area--input {
-  min-height: 84px;
-  color: var(--text);
-  resize: vertical;
-}
-.action-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.file-name {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 11.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tiny-note {
-  color: var(--text-faint);
-  font-size: 11px;
-}
-.import-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--danger-border);
-  border-radius: 10px;
-  background: var(--danger-soft);
-  color: var(--danger-strong);
-  font-size: 12px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-.import-error :deep(svg) {
-  margin-top: 2px;
-}
-.import-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 9px;
-  padding: 10px;
-  border: 1px solid var(--tone-green-border);
-  border-radius: var(--radius-md);
-  background: var(--tone-green-bg);
-}
-.preview-copy {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  color: var(--tone-green-fg);
-  font-size: 12px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-.preview-icon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 19px;
-  height: 19px;
-  margin-top: 0;
-  border-radius: 50%;
-  background: var(--tone-green-fg);
-  color: var(--surface);
-}
-.danger-text {
-  color: var(--danger-strong);
-  border-color: var(--danger-border);
-}
-.danger-text:hover:not(:disabled) {
-  background: var(--danger-soft);
-}
-@container appviewport (max-width: 359px) {
-  .data-card {
-    padding: 12px;
-  }
-  .code-area {
-    font-size: 10.5px;
-  }
-}
+.data-stack { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+.data-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 0; border-radius: 0; background: transparent; }
+.data-card + .data-card { border-top: 1px solid var(--border); }
+.card-head { display: flex; align-items: flex-start; gap: 9px; }
+.card-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); }
+.card-copy { min-width: 0; }
+.card-title { margin: 0; color: var(--text); font-size: 13.5px; font-weight: 600; line-height: 1.5; }
+.card-desc { margin: 3px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.count-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.count-row span { display: inline-flex; align-items: baseline; gap: 3px; padding: 2px 7px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); font-size: 11px; line-height: 1.5; white-space: nowrap; }
+.count-row b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.code-area { display: block; width: 100%; min-height: 92px; padding: 9px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; line-height: 1.55; resize: vertical; word-break: break-all; }
+.code-area:focus { outline: none; border-color: var(--primary); }
+.code-area--input { min-height: 80px; color: var(--text); }
+.action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; }
+.file-name { min-width: 0; overflow: hidden; color: var(--text-muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.tiny-note { color: var(--text-faint); font-size: 11px; }
+.import-error { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 7px 9px; border: 1px solid var(--danger-border); border-left: 3px solid var(--danger); border-radius: var(--radius-sm); background: transparent; color: var(--danger-strong); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.import-error :deep(svg) { margin-top: 2px; flex: none; }
+.import-preview { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 9px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }
+.preview-copy { display: flex; align-items: flex-start; gap: 6px; color: var(--text-muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.preview-copy > svg { flex: none; margin-top: 2px; color: var(--primary-strong); }
+.reset-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.reset-btn { border-color: #712121; background: #712121; color: #ffffff; }
+.reset-btn:hover:not(:disabled) { border-color: #5c1b1b; background: #5c1b1b; }
+@media (max-width: 520px) { .data-card { padding: 12px; } .code-area { font-size: 10.5px; } }
 </style>

@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useLeaveStore } from '../stores/leave'
 import { useToast } from '../composables/useToast'
 import { minSelectableTime } from '../lib/datetime'
+import { formatApproverLabel } from '../lib/leave-meta'
 import type { ApplyValidationErrors } from '../lib/validation'
 import type { EvidenceMeta } from '../types/leave'
 import LayuiSelect from '../components/ui/LayuiSelect.vue'
@@ -29,7 +30,7 @@ const renewalOptions = computed(() =>
   config.value.renewalOptions.map((item) => ({ value: item.id, label: `${item.label} ${item.endTime} 截止` })),
 )
 const approverOptions = computed(() =>
-  config.value.approvers.map((item) => ({ value: item.id, label: item.scope ? `${item.name}（${item.scope}）` : item.name })),
+  config.value.approvers.map((item) => ({ value: item.id, label: formatApproverLabel(item) })),
 )
 const evidence = computed(() => store.state.evidenceByKey.apply ?? null)
 function clearError(key: keyof ApplyValidationErrors): void {

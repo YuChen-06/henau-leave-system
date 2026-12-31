@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import AppIcon from '../ui/AppIcon.vue'
+import { Check, Info } from 'lucide-vue-next'
 import BaseModal from '../ui/BaseModal.vue'
 import { useLeaveStore } from '../../stores/leave'
 import { useToast } from '../../composables/useToast'
@@ -101,7 +101,7 @@ function submit(): void {
         ></textarea>
         <p v-if="error" id="report-comment-error" class="field-error" role="alert">{{ error }}</p>
         <p v-else id="report-comment-helper" class="field-helper">
-          <AppIcon name="info" :size="12" />
+          <Info :size="12" />
           {{ overdue ? '逾期未销假记录必须填写原因说明。' : '确认后将记录本次销假时间。' }}
         </p>
       </div>
@@ -110,7 +110,7 @@ function submit(): void {
     <template #footer>
       <button type="button" class="btn btn-ghost" data-testid="cancel-report" @click="emit('close')">取消</button>
       <button type="button" class="btn btn-primary" data-testid="confirm-report" @click="submit">
-        <AppIcon name="check" :size="15" />确认销假
+        <Check :size="15" />确认销假
       </button>
     </template>
   </BaseModal>
@@ -128,7 +128,7 @@ function submit(): void {
   gap: 9px;
   padding: 11px 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 .info-row {
@@ -155,7 +155,7 @@ function submit(): void {
   align-items: flex-start;
   gap: 4px;
 }
-.field-helper :deep(.app-icon) {
+.field-helper > svg {
   flex: none;
   margin-top: 2px;
 }
