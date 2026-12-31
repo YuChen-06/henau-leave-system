@@ -1,6 +1,6 @@
 # 架构说明与路线图（纠偏后现状）
 
-> 更新：2026-12-31，与 `feat/local-mobile-workbench` 上的 UI 纠偏实现一致。上游页面结构与样式来源见同目录其他文档。
+> 更新：2026-12-31，与 `feat/workbench-ui-and-export-polish` 上的 UI 收口实现一致（已合并回 `main`）。上游页面结构与样式来源见同目录其他文档。
 
 ## 1. 目标与硬边界
 
@@ -12,22 +12,22 @@
 
 ## 2. 运行形态
 
-桌面宽度 ≥ 768px 且非触屏小窗口时：
+桌面宽度 ≥ 900px 且不是“粗指针触屏设备且宽度 ≤ 1100px”时：
 
 ```text
 App.vue
-└─ DeviceWorkbench.vue（桌面外壳，深色极简舞台）
-   ├─ aside.wb-sidebar（机型 / 内容编辑 / 截屏导出 + 底部备份入口）
+└─ DeviceWorkbench.vue（中性灰 Layui 风侧栏 + 深色极简舞台）
+   ├─ aside.wb-side（品牌标题 + 暗黑/明亮/自动分段开关 + 机型 / 内容编辑 / 截屏导出页签 + 底部备份入口）
    ├─ main.wb-main → 缩放舞台 → .device-frame → .device-viewport
    │   └─ slot: .app-viewport（width/height 精确等于所选机型）
    │       ├─ AppHeader.vue（60px 顶栏 + 头像下拉）
    │       ├─ main.app-main（唯一滚动容器）
    │       │   └─ RouterView → ApplyPage | RecordsPage | AccountPage | BindPage
    │       └─ ToastHost.vue
-   └─ LocalDataModal.vue（备份 / 导入 / 重置）
+   └─ LocalDataModal.vue（“本地数据与配置”弹窗：备份 / 导入 / 恢复默认数据）
 ```
 
-窄屏或触屏小窗口下 `DeviceWorkbench` 只渲染 `.workbench-fullscreen > .app-viewport`，无外壳、无侧栏，视口铺满窗口（100dvh 语义由 CSS 实现）。
+窄屏或触屏小窗口下 `DeviceWorkbench` 只渲染 `.workbench-fullscreen > .app-viewport`，无外壳、无侧栏，视口铺满窗口。侧栏、弹窗、导出面板和通用控件图标统一使用本地打包的 `lucide-vue-next`（`stroke-width: 1.75`）；预览 `.app-viewport` 内部仍只用 Layui 图标字体。
 
 页面不是 iframe，而是同一 Vue 应用内的普通 DOM；路由切换、主题切换、侧栏编辑无需跨 frame 通信。
 
@@ -50,15 +50,16 @@ henau-leave-system/
 │   │   ├── DeviceWorkbench.vue        # 外壳、侧栏页签、舞台、全屏分支
 │   │   ├── AppHeader.vue              # 原版导航、未销假红点、头像下拉
 │   │   ├── EvidenceUploader.vue       # 原版上传按钮 + 进度/缩略图/删除重传
-│   │   ├── LocalDataModal.vue         # 备份、校验导入、恢复默认
+│   │   ├── LocalDataModal.vue         # 备份、校验导入、恢复默认数据
 │   │   ├── apply/ApplyConfigPanel.vue # 侧栏“请假配置”编辑
 │   │   ├── records/RecordCard.vue     # 原版卡片、徽标、折叠、状态操作
 │   │   ├── records/ReportDialog.vue   # 立即销假弹窗
+│   │   ├── records/RecordEditorModal.vue # 侧栏编辑/新增销假记录
 │   │   ├── ui/                        # BaseModal、ConfirmDialog、DateTimePicker、
-│   │   │                              # LayuiSelect、ToastHost、LayuiSwitch 等
+│   │   │                              # LayuiSelect、ToastHost
 │   │   └── workbench/
 │   │       ├── WorkbenchContentPanel.vue  # 全部内容编辑（分组折叠）
-│   │       └── WorkbenchExportPanel.vue   # 视口/整页 PNG 导出
+│   │       └── WorkbenchExportPanel.vue   # 视口/整页 × PNG/JPEG/WebP 导出
 │   ├── pages/                         # ApplyPage / RecordsPage / AccountPage / BindPage
 │   ├── stores/leave.ts                # Pinia 状态与动作
 │   ├── composables/                   # useDevicePreview、useLocalDataModal、useToast
@@ -73,8 +74,8 @@ henau-leave-system/
 │       ├── classic-pages.css          # 弹窗、上传、账户、绑定、记录与亮色补充
 │       └── classic-light.css          # 亮色主题覆盖
 └── tests/
-    ├── unit/                          # datetime / evidence / ids / validation
-    └── e2e/                           # strict-replica.spec.ts / workbench.spec.ts
+    ├── unit/                          # datetime / evidence / ids / leave-meta / toast / validation
+    └── e2e/                           # strict-replica.spec.ts / workbench.spec.ts / fixtures / helpers
 ```
 
 单文件均 ≤ 800 行。旧文件 `AppTabBar.vue`、`styles/pages/*`、旧 `classic-base/apply/records/account.css` 已删除。全仓仅 `node_modules/layui@2.6.0` 一份 Layui。
@@ -84,10 +85,11 @@ henau-leave-system/
 `src/main.ts` 的样式顺序：
 
 1. `layui/dist/css/layui.css`（Layui 官方样式，唯一基础样式源）
-2. `./styles/base.css`（只允许 `.wb-*` / `.device-*` / 桌面外壳类）
+2. `./styles/base.css`（只允许 `.wb-*` / `.device-*` / 桌面外壳类；通过 `@scope (.workbench) to (.app-viewport)` 隔离基础重置与 Lucide 线宽，避免污染预览）
 3. `./styles/classic-upstream.css`（所有选择器以 `.app-viewport` 开头）
-4. `./styles/classic-overrides.css`
-5. 组件内 `classic-light.css`、`classic-pages.css` 由对应入口/页面引入
+4. `./styles/classic-overrides.css`（暗色基线补全）
+5. `./styles/classic-pages.css`（账户/绑定/记录/日期弹层等）
+6. `./styles/classic-light.css`（亮色覆盖，`html[data-theme='light'] .app-viewport ...`）
 
 主题由 `document.documentElement.dataset.theme` 驱动：
 
@@ -162,7 +164,7 @@ interface LeaveState {
 ## 6. 请假、销假与上传链路
 
 - **ApplyPage**：`store.submitApplication()` 校验姓名、起止时间、类型、类型联动、批假人、缘由等；成功后写入一条“待批准”记录、将草稿证据转挂到该记录并清空草稿，toast 提示“申请已提交，编号 No.xxxxxx（待批准）”。
-- **提交门禁**：批假人字段在选中后续假选项中对应审批人后，需在审批人下拉中可见；病假必须选择续假条目。
+- **提交门禁**：批假人字段在选中后续假选项中对应审批人后，需在审批人下拉中可见；病假必须选择续假条目。默认批假人使用脱敏虚构姓名，展示格式由 `src/lib/leave-meta.ts` 的 `formatApproverLabel(name, scope)` 统一为 `姓名 (天数说明)`（半角括号，例如 `林老师 (1至7天)`、`王老师 (7天以上)`）；侧栏“内容编辑”可增删批假人并分别修改姓名与天数说明，实时同步请假页下拉与销假记录。
 - **RecordsPage**：每页 6 条；卡片默认折叠，点击头部展开完整详情；状态操作按状态映射（立即销假、上传证明、撤回申请）；`ReportDialog` 内填写实际销假时间与说明，成功后更新记录状态并显示徽标。
 - **EvidenceUploader**：隐藏 file input + 原版 `#upload_button`；选中后 `validateEvidenceFile` 校验扩展名/MIME/文件头/≤16MB，`image.ts` 生成缩略图与预览；写入 IndexedDB 并更新 store；`#progress_div` 展示缩略图、文件名/大小、重新上传与删除。错误以原位提示和 toast 呈现，不弹出浏览器 alert。
 - **DateTimePicker**：原生 readonly input + 自绘 Laydate 风格弹层，复用 Layui 视觉；小时 24 项、分钟仅 `00/10/20/30/40/50` 六项；按所选日期与当前/最早时间禁用非法档位；位置以 `.leave-page` 为坐标原点并在打开后滚动选中项入视野。
@@ -173,26 +175,34 @@ interface LeaveState {
 - 自定义范围 280–1200 × 480–1600，合法整数即时生效；非法值显示行内提示并禁用应用按钮。
 - 设备外框用 `box-shadow` / padding 绘制，内部 `.device-viewport` 宽度精确等于预设值（无 border 扣减）；390 预设 `clientWidth === 390`。
 - 舞台按比例缩放（`transform: scale`）适配可用区域；缩放只影响视觉，不改变内部布局视口。切换机型不重建页面，草稿与滚动状态保留。
-- 窄屏（宽度 < 768px）或触屏小窗口自动进入全屏无壳模式；此分支下不渲染侧栏与本地数据弹窗。
+- 窄屏（宽度 < 900px）或“粗指针触屏设备且宽度 ≤ 1100px”自动进入全屏无壳模式；此分支下不渲染侧栏与本地数据弹窗。
 
 ## 8. 截屏导出与备份
 
-`WorkbenchExportPanel.vue` 使用 `html-to-image` 的 `toPng`，仅抓取 `.app-viewport`（而非整页外壳）：
+`WorkbenchExportPanel.vue` 使用 `html-to-image` 的 `toPng` 只抓取 `.app-viewport`（而非整页外壳），再按需转换格式：
 
 - **当前视口**：截取可见区域，输出宽高 = 当前视口 × 倍率，390×844@1× 精确为 390×844。
 - **整页长图**：临时展开 `.app-main` 与 `.app-viewport` 的可视高度到内容高度后截图，再恢复样式；输出宽度不变、高度 ≥ 视口高度。
-- 倍率支持 1× / 2× / 3×；文件名 `henau-leave-<page>-<view|full>-<w>x<h>@<ratio>x-<yyyyMMdd-HHmmss>.png`。
-- 导出时临时隐藏滚动条、输入光标与焦点环；不显示任何工作台文字或外壳。
-- `LocalDataModal.vue` 提供 JSON 导出/复制、文件或文本导入校验预览与恢复默认值；恢复默认会清空 localStorage 状态并重新加载页面。
+- **导出格式**：PNG 无损；JPEG（`.jpg`）与 WebP（`.webp`）经 Canvas 2D 以质量 `0.92` 转换，并在转换前显式填充当前主题纯色背景（暗色 `#191919` / 亮色 `#fcfcfc`），避免透明区域发黑。浏览器不支持编码时给出错误提示。
+- 倍率支持 1× / 2× / 3×；文件名 `henau-leave-<page>-<view|full>-<w>x<h>@<ratio>x-<yyyyMMdd-HHmmss>.<png|jpg|webp>`（视口模式的文件名关键字是 `view`）。
+- 截图前先调用 `dismissAllToasts()` 清空上一次操作/导出留下的 Toast，并临时隐藏 `.toast-region`（避免离场动画残留到截图里），截图结束在 `finally` 中恢复；导出成功提示在截图完成后才弹出，预览内不残留提示条、工作台文字或外壳。
+- `LocalDataModal.vue` 提供 JSON 导出/复制、文件或文本导入校验预览与“恢复默认数据”；恢复默认会清空本地状态与证明缓存并写入默认数据，不刷新页面。
+
+## 8.1 工作台视觉约束
+
+- 侧栏、表单控件、弹窗统一为原版请假系统的克制中性色与 Layui 扁平风：暗色用 `#191919` / `#1f2122` / `#2d3132`、`1px solid #383d3f` 细边框、2–4px 小圆角，强调色只用 `#006057` / `#009688` / 高亮线 `#7bc5ae`，危险按钮本体用 `#712121`；亮色用 `#fcfcfc` / `#f5f5f5` / `#ffffff` 与 `#e6e6e6` 边框。
+- 不使用大面积绿色渐变、发光、常驻“纯本地安全模式”大卡片或演示化措辞；舞台只保留纯黑径向画布、居中手机框与底部一行尺寸/缩放标注。
+- 侧栏顶部有“暗黑 / 明亮 / 自动”紧凑分段控件，和账户页主题单选共享 store 状态；预览内不出现任何工作台控件。
+- 侧栏与弹窗图标来自 `lucide-vue-next`，统一 `stroke-width: 1.75`；预览内继续使用 Layui 图标字体。
 
 ## 9. 验证与质量门禁
 
 | 命令 | 覆盖内容 |
 | --- | --- |
 | `npm run typecheck` | `vue-tsc --noEmit` 全量类型检查 |
-| `npm run test:unit` | 56 项：整 10 分钟/时间校验、证据文件规则、编号、请假字段校验 |
+| `npm run test:unit` | 59 项（6 个文件）：整 10 分钟/时间校验 24、证据文件规则 9、编号 3、批假人格式 2、Toast 队列与清空 1、请假字段校验 20 |
 | `npm run build` | 类型检查 + Vite 生产构建 |
-| `npm run test:e2e` | 7 项 Playwright：四页面原版结构/无本地文案/无溢出/console 0；请假/销假/账户/绑定细节；全屏 390/320；8 组预设+自定义宽高；侧栏编辑与主题持久化及重置；日期整十分钟/上传校验与刷新保留/提交闭环；视口/整页/2× 导出 PNG 尺寸 |
+| `npm run test:e2e` | 8 项 Playwright：`strict-replica.spec.ts` 3 项（四页面原版结构/无本地文案/无溢出/console 0；请假/销假/账户/绑定细节；全屏精确铺满）；`workbench.spec.ts` 5 项（8 组预设+自定义宽高；侧栏编辑/主题切换与重置；整十分钟日期弹层/上传校验与刷新保留；视口/整页 × 1×/2×/3× × PNG/JPEG/WebP 导出尺寸、文件头与文件名；批假人姓名与天数说明编辑联动与持久化） |
 | `npm run scan:privacy` | 提交前扫描真实 Cookie、Token、学号、身份证号、手机号、审批人等模式 |
 
 隐私门禁与 Git 规范：分支 `main` + 功能分支；Conventional Commits（`feat(ui)`、`fix(upload)`、`refactor(css)`、`test(e2e)`、`docs(refs)` 等）小步提交；`.gitignore` 忽略 `*cookie*`、`*token*`、`*session*`、`*.db`、`*.sqlite*`、`.env*`、日志、截图、临时脚本、`node_modules/`、`dist/`、`__pycache__/` 等。
@@ -205,11 +215,15 @@ interface LeaveState {
 - [x] 8 组预设 + 自定义宽高 + 窄屏无壳全屏
 - [x] 侧栏全内容编辑、主题切换、JSON 备份/导入/重置
 - [x] 证明上传 16MB/类型校验、缩略图、删除重传、本地持久化
-- [x] 当前视口/整页长图与 1×/2×/3× 纯净 PNG 导出
-- [x] 单元测试、Playwright E2E、README 与 refs 同步
+- [x] 当前视口/整页长图与 1×/2×/3× 纯净 PNG / JPEG / WebP 导出
+- [x] 侧栏/舞台/弹窗统一为中性灰 Layui 风，舞台去冗余顶栏与胶囊，主题切换收进侧栏并与账户页双向同步
+- [x] 侧栏/弹窗/工具图标统一替换为 `lucide-vue-next`
+- [x] 批假人展示格式统一为 `姓名 (天数范围)`，侧栏支持姓名与范围编辑并实时同步
+- [x] 全仓冗余令牌/样式清理、单元测试、Playwright E2E、README 与 refs 同步
 
 后续可选（不在本轮范围）：
 
 - 为导出增加离屏渲染降级（当 `html-to-image` 受个别浏览器字体栅格化限制时）。
+- 将 UTF-8 导出文件名兼容性/浏览器对 WebP 编码的差异做成更细的提示（当前已检测 `toDataURL` MIME 并报错）。
 - 按月分组记录或真实“分页每页条数”配置（仅当上游提供对应 UI 时）。
 - 导出备份时附带压缩后的证明原图（需先设计隐私确认与大小上限）。

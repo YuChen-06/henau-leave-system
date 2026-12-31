@@ -36,8 +36,8 @@
 - 开始/截止：空，只通过 `laydate` 选择；格式 `yyyy-MM-dd HH:mm`。
 - 类型默认选中第一项「事假」：`0=事假`、`1=病假`、`2=续假`（续假选项有 `special=1`）。
 - 续假条目选项来自服务端渲染，属性 `end_time="yyyy-MM-dd HH:mm"`；示例文本模式为 `No.<假务编号> <end_time> 截止`。
-- 批假人下拉当前只有一个初版值（`#approver0`），选项 `value` 为编号，展示文本包含姓名与批准范围；本地版用虚构角色名并支持多个候选。
-- 请假缘由无 `maxlength`；本地版建议 1–500 字并显示计数，这属于本地增强。
+- 批假人下拉当前只有一个初版值（`#approver0`），选项 `value` 为编号，展示文本包含姓名与批准范围；本地默认使用脱敏虚构姓名（林老师、王老师），选项文本由 `formatApproverLabel` 统一为 `姓名 (天数说明)`（半角括号，例如 `林老师 (1至7天)`、`王老师 (7天以上)`）；侧栏可增删批假人并分别编辑姓名与天数说明。
+- 请假缘由无 `maxlength`；本地校验必填且最多 1000 字符，不在预览内显示字数计数或自创辅助文案。
 
 ### 2.2 时间约束
 
@@ -125,17 +125,17 @@ report_time, report_comment
 
 1. 开关 `switch(msg_bind)` 打开时调用 `GetBindKey()`：`Post(..., {}, cb, false)` 同步取回密钥 → 复制到剪贴板 → 弹窗「绑定密钥已复制到粘贴板，10分钟内关注并发送到下方公众号即可开启」并插入二维码 `<img>`。
 2. 关闭时先 `OpenConfirm('确定要关闭主动推送吗')`；确定后调用 `CancelBind()` 同步请求，只有成功才把 `checked=false` 并 `form.render()`；请求前临时保持 `checked=true`。
-3. 本地模式：开关初始关闭；打开只展示本地演示弹窗，不生成/复制任何真实密钥，不展示真实公众号二维码；关闭同样确认并更新本地状态。界面明确标注「本地演示」。
+3. 本地模式：开关初始关闭；点击只切换本地 `account.pushEnabled` 并通过简洁 Toast 提示“主动推送已开启/关闭”，不生成/复制任何密钥、不展示二维码、不请求微信接口。预览内不出现“本地演示”等标注。
 
 ### 4.2 主题
 
 - 单选 `themes` 改变即提交 `0/1/2`，成功后刷新页面让主题样式生效。
-- 本地模式：提交到 Pinia store + localStorage，即时切换，无需 reload；`auto` 通过 `matchMedia('(prefers-color-scheme: dark)')` 并监听系统变化。
+- 本地模式：提交到 Pinia store + localStorage，即时切换，无需 reload；`auto` 通过 `matchMedia('(prefers-color-scheme: dark)')` 并监听系统变化。侧栏顶部的“暗黑 / 明亮 / 自动”分段控件与账户页单选共享同一状态，任一侧切换都会立即同步到另一侧和 `document.documentElement.dataset.theme`。
 
 ### 4.3 信息编辑
 
-- 上游账户信息由服务端渲染只读；本地版七个字段均可直接编辑并自动保存。
-- 绑定时间使用 `yyyy-MM-dd HH:mm` 格式；本地编辑用文本输入并校验格式。
+- 上游账户信息由服务端渲染只读；本地版不在预览页面内放编辑按钮，七个字段、主题、主动推送与全部页面内容都集中在桌面侧栏“内容编辑”分组中修改并自动保存（`localStorage`）。
+- 绑定时间使用 `yyyy-MM-dd HH:mm` 格式；侧栏用文本输入编辑并校验格式。
 
 ## 5. 账户绑定行为
 
@@ -154,24 +154,24 @@ report_time, report_comment
 
 ### 5.2 本地增强校验
 
-- 工号/学号：只允许 6 位数字（工号）或 10 位数字（学号）。
+- 工号/学号：必填，允许 4–24 位字母、数字或连字符（`^[A-Za-z0-9-]{4,24}$`）。
 - 姓名：1–30 个字符（去除首尾空白后非空）。
-- 身份证号：18 位，前 17 位数字，末位数字或 `X/x`；本地仅按格式与校验位算法校验，不向任何服务核验，且默认示例为空/脱敏占位。
-- 手机号：`1[3-9]\d{9}`。
-- 提交后只把校验通过的结果写入本地账户与 `bindings` 历史（身份证号在本地状态中默认仅保留掩码，避免保存完整证件号；如用户编辑需完整输入则界面不回显完整号码）。
-- 更正上游文案错别字前保留原文于参考，此处不改写历史事实；本地说明条可以使用更清晰的本地模式表述。
+- 身份证号：选填；填写时只检查 15 位数字或 18 位（前 17 位数字，末位数字或 `X/x`）。不向任何服务核验，也不传 store、不写入 `localStorage`/IndexedDB/导出备份，提交成功即清空输入。
+- 手机号：必填，`1[3-9]\d{9}`。
+- 提交后仅把 `displayName`、`studentNumber`、`phone` 与当前时间写入本地账户并同步申请草稿姓名；不保留 `bindings` 历史或证件号。
+- 预览内的提示横幅仍是上游原文（由 `registerNotice` 控制，可在侧栏编辑）；“本地校验/不保存证件号”等说明只放在 README 和本参考库中，不出现在预览页面。
 
 ## 6. 日期、提交与弹窗细节汇总
 
 | 项目 | 上游行为 | 本地实现约定 |
 | --- | --- | --- |
 | 日期时间格式 | `yyyy-MM-dd HH:mm` | 相同；内部为本地时区字符串，不做 UTC 转换 |
-| 分钟步进 | 10 分钟 | 10 分钟；快捷「下一整十分钟」 |
+| 分钟步进 | 10 分钟 | 10 分钟（分钟列仅 `00/10/20/30/40/50`，无自创快捷按钮） |
 | 最小时间 | 服务端当前含秒 | 当前时间向上取整到下一个 10 分钟 |
 | 开始/截止关系 | 未见显式校验 | 必填，开始 < 截止 |
 | 续假开始时间 | 取续假条目 `end_time` | 同；并阻止手改到与所续条目冲突的非法组合（至少保证 ≤ 截止） |
-| 提交冷却 | 3 秒 | 同步按钮禁用 2 秒；本地即时写入，不重复创建 |
-| 成功提示 | Layer 图标 1，800ms | 内联 Toast，2 秒后消失，`role=status` |
+| 提交冷却 | 3 秒 | 提交进行中禁用提交按钮；本地同步写入后按校验结果反馈，不重复创建 |
+| 成功提示 | Layer 图标 1，800ms | 原版 `layer.msg` 风格的深灰半透明 Toast，2 秒后消失，`role=status` |
 | 失败提示 | Layer 图标 2，5000ms | 字段级错误 + 顶部错误摘要，持久至修正 |
 | 确认框 | Layer 确认，300px | 原生 `<dialog>` 风格自建模态，聚焦管理，Escape 关闭，移动端宽度自适应 |
 | XSS 风险 | 列表用字符串拼接 HTML | 模板插值自动转义，绝不使用 `v-html` 渲染用户内容 |
@@ -206,9 +206,9 @@ report_time, report_comment
 ### 7.4 本地存储、备份与重置
 
 - `localStorage` 键：`henau-leave:v1:state`（`STORAGE_KEY`，`src/lib/storage.ts`）；`indexedDB` 库：`henau-leave-evidence`，store：`files`。存储状态包含 `schemaVersion`、`editMode`、`theme`、`account`、`avatar`、`registerNotice`、`recordsNotice`、`applyConfig`、`applyDraft`、`evidenceByKey`、`records`。
-- **JSON 导出**由侧栏“备份与重置”触发：去掉内部 `editMode` 后输出 `schemaVersion/theme/account/avatar/registerNotice/recordsNotice/applyConfig/applyDraft/evidenceByKey/records`，格式化的 JSON（含证据缩略图 `previewDataUrl`，**不含**完整上传原图二进制）。过旧的 `schemaVersion`、缺失/类型错误字段、未知枚举、不合法的记录编号、超过 2MB 的导入文件均拒绝并给出具体错误；导入成功后先写 `localStorage` 再尝试恢复证据文件，随即整页 `window.location.reload()` 让所有内存状态（主题、路由、DeviceWorkbench）从持久化数据重建。
-- **一键重置**：`showResetConfirm` → `resetAll()`；清理全部证据 blob、删除草案/配置/记录/账户/主题/文案改动，恢复 `buildDefaultState()`（暗色、默认示例账户、默认申请草稿、预置 9 条记录）；之后 `router.push('/apply')` 并刷新或重置 UI 状态。
-- 主题切换（`setTheme`）写 store 与 `localStorage`；`ResolvedTheme`：`dark` 恒暗、`light` 恒亮、`auto` 按 `matchMedia('(prefers-color-scheme: dark)')` 并监听变化；`App.vue` 同步 `document.documentElement.dataset.theme`，只影响预览内样式，侧栏保持深色舞台外观。
+- **JSON 导出**由侧栏底部“备份 / 导入 / 重置”打开“本地数据与配置”弹窗触发：`serializeBackup` 输出格式化后的完整状态 JSON（含证据缩略图 `previewDataUrl`，**不含**完整上传原图二进制；原始 Blob 留在 IndexedDB）。过旧的 `schemaVersion`、缺失/类型错误字段、未知枚举、不合法的记录编号、超过 2MB 的导入文件均拒绝并给出具体错误；校验通过后先展示摘要，由用户点击“确认覆盖导入”才调用 `store.importState(next)`，清理现有证据 blob、替换状态，由持久化监听写回 `localStorage` 并提示导入成功，不刷新整页。
+- **恢复默认数据**：弹窗内“恢复默认数据”按钮先经 `ConfirmDialog` 二次确认，再调用 `store.resetAll()`：清理全部证据 blob，状态恢复为 `createDefaultState()`（暗色、默认示例账户、默认申请草稿与配置、9 条示例记录），持久化监听写回 `localStorage`，关闭弹窗并提示“已恢复默认数据”。
+- 主题切换（`setTheme`）写 store 与 `localStorage`；`ResolvedTheme`：`dark` 恒暗、`light` 恒亮、`auto` 按 `matchMedia('(prefers-color-scheme: dark)')` 并监听变化；`App.vue` 同步 `document.documentElement.dataset.theme`，只影响预览内样式，侧栏与弹窗由同一主题令牌驱动。
 
 ### 7.5 日期时间选择器
 
@@ -218,5 +218,14 @@ report_time, report_comment
 ### 7.6 分页与记录交互
 
 - 销假页每页 6 条，`totalPages = Math.max(1, Math.ceil(records.length / 6))`；页码下拉不需要，使用“上一页/页码 1..N/下一页/到第 [input] 页 确定”；当前页在跳页输入框中同步显示，输入超出范围自动夹到 `1..totalPages`；切换页码后把 `.app-main` 滚回顶部。新增/删除记录后若当前页越界自动回退。
-- 卡片 header 可点击/键盘 Enter/Space 展开折叠详情，显示开始/截止/时长/类型/缘由/证明/近期逾期/批假人与审批意见/销假时间与说明等字段；“相关证明”点击或 Enter/Space 打开页内 `BaseModal` 预览（优先 `previewDataUrl`，缺失时从 IndexedDB 读取 blob 生成 Object URL，关闭时释放）；折叠状态仅 DOM 内维护，不持久化。
+- 卡片 header（显示开始/截止与状态徽标）可点击或键盘 Enter/Space 展开折叠详情，按钮“上传证明 / 撤回申请 / 立即销假”位于展开后的 `.button_div` 内，显示条件见 7.1；详情含时长/类型/缘由/证明/近期逾期/批假人审批意见/销假时间与说明。“相关证明”点击或 Enter/Space 打开页内 `BaseModal` 预览（优先 `previewDataUrl`，缺失时从 IndexedDB 读取 blob 生成 Object URL，关闭时释放）；折叠状态仅在组件内维护，不持久化。
 - 任何页面不请求上游；所有写操作（提交、上传、销假、撤回、绑定、主题、内容编辑）都在本地 store/IndexedDB 内完成，可离线运行。
+
+## 8. 侧栏批假人编辑与多格式导出（2026-12-31 收口）
+
+- **批假人配置**：`state.applyConfig.approvers` 每项为 `{ id, name, scope }`。默认 `林老师/1至7天`、`王老师/7天以上`（纯虚构，半角括号输出）。侧栏“请假类型、批假人与续假条目”分组支持修改姓名与天数说明、增删条目；申请页与记录编辑器读取统一格式化结果 `姓名 (scope)`，修改后立即同步并写入 `localStorage`。
+- **侧栏与舞台**：中性灰 Layui 风侧栏（`#191919` / `#1f2122` / `#2d3132`，`1px solid #383d3f`，2–4px 圆角，`#006057` 主操作、`#712121` 危险按钮本体），顶部为品牌 + 暗黑/明亮/自动分段开关 + 三个页签（机型 / 内容编辑 / 截图导出）。舞台是纯黑径向渐变画布，仅居中手机框与底部一行“机型 · 宽 × 高 px · 缩放百分比”标注；无顶部横幅、无重复胶囊标签、无常驻本地卡片。
+- **图标**：依赖 `lucide-vue-next`，侧栏/弹窗/导出面板/工具条均用其 Vue 组件，统一 `:stroke-width="1.75"`；`.app-viewport` 内保持 Layui 图标字体不变。
+- **导出格式**：`WorkbenchExportPanel.vue` 截图前先清空视口内的 Toast，确保连续导出时上一张的导出提示不会被截入下一张图片；随后以 `toPng` 截取 `.app-viewport`，PNG 直接输出；JPEG（MIME `image/jpeg`、质量 0.92、扩展名 `.jpg`）与 WebP（MIME `image/webp`、质量 0.92、扩展名 `.webp`）在 Canvas 2D 上先填充当前主题纯色背景（暗 `#191919` / 亮 `#fcfcfc`）再编码。文件名 `henau-leave-<page>-<view|full>-<w>x<h>@<ratio>x-<yyyyMMdd-HHmmss>.<ext>`。导出模式（当前视口/整页）× 1×/2×/3× × 三格式均可用；`toDataURL` 返回的 MIME 不匹配时提示浏览器不支持并中止。
+- **Toast**：`ToastHost.vue` 改为原版 `layer.msg` 风格：深灰半透明底、无状态彩色圆点、小圆角、居中显示，成功/错误仅由图标与短文案区分。
+- **清理**：`src/components/ui/AppIcon.vue` 已删除，旧内联散落 SVG 已替换；未使用的工作台设计令牌（`--tone-*`、未用圆角/阴影等）已从 `base.css` 移除；`LocalDataModal` 的演示化标签改为“示例记录 / 恢复默认数据”。
