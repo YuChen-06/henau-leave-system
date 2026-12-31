@@ -7,10 +7,12 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "vue-tsc --noEmit && vite build",
+    "build:singlefile": "vue-tsc --noEmit && vite build --mode singlefile",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "typecheck": "vue-tsc --noEmit",
     "test:unit": "vitest run",
     "test:e2e": "npm run build && playwright test",
+    "test:singlefile": "npm run build:singlefile && node scripts/verify-singlefile.mjs",
     "test": "npm run test:unit && npm run test:e2e",
     "scan:privacy": "node scripts/privacy-scan.mjs"
   },
@@ -27,6 +29,7 @@
     "@vitejs/plugin-vue": "^6.0.4",
     "typescript": "^5.9.3",
     "vite": "^7.2.4",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^4.0.18",
     "vue-tsc": "^3.1.8"
   }

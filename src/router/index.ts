@@ -1,7 +1,8 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  // 单文件离线产物（file:// 或任意静态托管）使用 hash 路由；常规静态站点使用 History 路由。
+  history: import.meta.env.MODE === 'singlefile' ? createWebHashHistory() : createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', redirect: '/apply' },
     {
