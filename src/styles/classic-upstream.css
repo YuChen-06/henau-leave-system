@@ -1,0 +1,194 @@
+/* 由上游真实页面内联 <style> 自动提取并脱敏（不包含任何用户数据）。
+   仅作用于 .app-viewport 内部；桌面外壳与侧边栏在 base.css / device-workbench.css，互不污染。
+   顺序：共享基线 → 销假页 → 请假页（整10分钟）→ 账户页专属 → 原版暗色主题覆盖。 */
+
+/* ── 共享基线与销假页 ── */
+.app-viewport{background: #fcfcfc;}
+.app-viewport .float_right{float: right;}
+.app-viewport .float_left{float: left;}
+.app-viewport .clearfix:after{content: "";
+	display: block;
+	height: 0;
+	clear:both;
+	visibility: hidden;}
+.app-viewport .layui-card-body{line-height: 30px;}
+.app-viewport .layui-quote-nm{border-left: 5px solid #e1dcd9;}
+.app-viewport .layui-laydate-footer span{height:26px;
+	border: 1px solid #C9C9C9;
+	margin: 0 0 0 -1px;
+	padding: 0 10px;
+	border-radius: 2px;}
+.app-viewport .overdue_count_font{color: #d00000;}
+.app-viewport .evidence_link_font{color: #2060d0;}
+.app-viewport .releave_div{text-align: center;
+    margin-top: 20px;
+    margin-bottom: 10px;
+    color: #999999;}
+.app-viewport .releave_div *{color: #999999;}
+.app-viewport .laydate-time-list ol{overflow-x: hidden ;
+    overflow-y:auto ;}
+.app-viewport #pagebar{text-align: center;}
+.app-viewport .layui-card-body{border-top: 1.2px solid #9f9f9f;}
+.app-viewport .card_header{border-top: 0;}
+.app-viewport .bottom_line{border-bottom: 1.2px solid #dddddd;}
+.app-viewport .layui-elem-field legend{margin-left: 10px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: 300;}
+.app-viewport .auto_break{text-indent: 2em;
+    
+    word-wrap: break-word;
+    word-break: break-all;}
+.app-viewport .button_div{margin: 10px 0 5px 0;
+    text-align: center;}
+.app-viewport .button_body{margin: 0 20px;
+    float: none;}
+.app-viewport .comment_input{border-color: #ffffff;
+    min-height: 60px;
+    margin: 0px 0px 6px 0px;}
+/* ── 请假页：laydate 只显示整 10 分钟 ── */
+.app-viewport .layui-laydate-content>.layui-laydate-list{padding-bottom: 0px;
+    overflow: hidden;}
+.app-viewport .layui-laydate-content>.layui-laydate-list>li{width:50%}
+.app-viewport .layui-laydate-content>.layui-laydate-list>li:nth-child(2)>ol>li:nth-child(-n+10):nth-child(n+2){display: none;}
+.app-viewport .layui-laydate-content>.layui-laydate-list>li:nth-child(2)>ol>li:nth-child(-n+20):nth-child(n+12){display: none;}
+.app-viewport .layui-laydate-content>.layui-laydate-list>li:nth-child(2)>ol>li:nth-child(-n+30):nth-child(n+22){display: none;}
+.app-viewport .layui-laydate-content>.layui-laydate-list>li:nth-child(2)>ol>li:nth-child(-n+40):nth-child(n+32){display: none;}
+.app-viewport .layui-laydate-content>.layui-laydate-list>li:nth-child(2)>ol>li:nth-child(-n+50):nth-child(n+42){display: none;}
+.app-viewport .layui-laydate-content>.layui-laydate-list>li:nth-child(2)>ol>li:nth-child(-n+60):nth-child(n+52){display: none;}
+/* ── 账户页专属（仅 .is-account） ── */
+.app-viewport.is-account .bottom_line{border-bottom: 1.2px solid #dddddd;}
+.app-viewport.is-account .note_div{color: #005577;}
+.app-viewport.is-account .info_div{padding: 15px;}
+.app-viewport.is-account .layui-elem-field legend{margin-left: 5px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: bold;}
+.app-viewport.is-account .layui-field-title{margin-top: 15px;
+    margin-bottom: 5px;}
+.app-viewport.is-account .layui-form-switch{margin: 0px;
+    vertical-align: baseline;}
+.app-viewport.is-account .layui-input-block{margin-left: 0px;
+    min-height: 0px;}
+.app-viewport.is-account .layui-form-radio{line-height: 0px;
+    margin: 0px;
+    padding-right: 5px;}
+/* ── 原版暗色主题覆盖（默认主视觉）── */
+.app-viewport .layui-container{background-color:#151617 ;}
+.app-viewport blockquote.layui-elem-quote.layui-quote-nm{color:rgb(191, 191, 191);}
+.app-viewport ul.layui-nav{background-color:#191919 ;}
+.app-viewport a{color:rgb(191, 191, 191);}
+.app-viewport label.layui-form-label{background-color:#383d3f;
+  color: #a9a9a9;}
+.app-viewport input{background-color: #2d3132;}
+.app-viewport textarea#leave_comment{background-color: #2d3132;}
+.app-viewport button.layui-btn.button_body.layui-col-xs4{background-color:#006057;}
+.app-viewport button#submit{background-color:#006057;}
+.app-viewport button#bind_msg, .app-viewport button#search, .app-viewport button#upload_button, .app-viewport button.layui-btn.button_body.layui-col-xs10{background-color:#006057;}
+.app-viewport button.layui-btn.layui-btn-primary.layui-btn-fluid{background-color: #712121;}
+.app-viewport button.layui-btn.layui-btn-danger.button_body.layui-col-xs4{background-color:#ad2e06;}
+.app-viewport .layui-btn-primary{color:#fffafa;
+  border:0px solid #C9C9C9;}
+.app-viewport .layui-btn{color: rgb(191, 191, 191) ;}
+.app-viewport input.layui-input.layui-unselect{color: #fffafa;}
+.app-viewport label.layui-form-label{color: rgb(191, 191, 191) ;}
+.app-viewport{background:#191919 ;}
+.app-viewport .layui-quote-nm{border-left:  5px solid #baafa8;}
+.app-viewport .layui-badge-rim, .app-viewport .layui-colla-content, .app-viewport .layui-colla-item, .app-viewport .layui-collapse, .app-viewport .layui-elem-field, .app-viewport .layui-form-pane .layui-form-item[pane], .app-viewport .layui-form-pane .layui-form-label, .app-viewport .layui-input, .app-viewport .layui-layedit, .app-viewport .layui-layedit-tool, .app-viewport .layui-quote-nm, .app-viewport .layui-select, .app-viewport .layui-tab-bar, .app-viewport .layui-tab-card, .app-viewport .layui-tab-title, .app-viewport .layui-tab-title .layui-this:after, .app-viewport .layui-textarea{border-width: 1px; 
+  border-color:transparent;}
+.app-viewport span.layui-laypage-skip{background-color:transparent;}
+.app-viewport span.layui-laypage-count{background-color:transparent;}
+.app-viewport .laydate-time-list ol:hover{}
+.app-viewport .layui-laydate-content li>ol:hover{color:#fffafa;}
+.app-viewport .layui-laydate-content td:hover, .app-viewport .layui-laydate-list li:hover{color:#fffafa;}
+.app-viewport li.layui-this.laydate-disabled{color: #666;}
+.app-viewport .layui-laypage .layui-laypage-curr em{color: rgb(191, 191, 191) ;}
+.app-viewport .layui-bg-black, .app-viewport .layui-bg-blue, .app-viewport .layui-bg-cyan, .app-viewport .layui-bg-green, .app-viewport .layui-bg-red{color: #e1cfe2;}
+.app-viewport .layui-bg-orange{color: #e1cfe2;
+  background-color: #af7e00;}
+.app-viewport .layui-nav .layui-nav-child a:hover{background-color:transparent;}
+.app-viewport .layui-row.bottom_line.info_div.qu_bottom{border-color:transparent;}
+.app-viewport blockquote.layui-elem-quote{color: rgb(191, 191, 191) ;}
+.app-viewport .layui-form-switch{background-color:transparent;}
+.app-viewport .layui-form-onswitch{background-color:#259043;}
+.app-viewport .layui-btn-warm{background-color:#967110;}
+.app-viewport .note_div{color: #4195b7;}
+.app-viewport legend .account_legend{color: rgb(191, 191, 191);}
+.app-viewport .layui-input-block.float_right{color: rgb(191, 191, 191);}
+.app-viewport .layui-unselect.layui-form-switch>em{color: rgb(191, 191, 191);}
+.app-viewport .layui-laydate .laydate-disabled, .app-viewport .layui-laydate .laydate-disabled:hover{color: #666 ;}
+.app-viewport div#LAY_layuipro > div{background-color: rgb(43,43,44);}
+.app-viewport .layui-layer-btn.layui-layer-btn-c{background-color:rgb(34 34 37);}
+.app-viewport .layui-layer-btn .layui-layer-btn0{border-color:#1571b5; 
+  background-color:#1571b5;}
+.app-viewport .layui-layer-btn a{border:1px solid #7d7d7d;
+  background-color:#7d7d7d;}
+.app-viewport .layui-layer-title{background-color:rgb(43,43,44);
+  color: #ded8d8;
+  border-bottom:1px solid #655d5d;}
+.app-viewport .layui-layer-content.layui-layer-padding{background-color:rgb(34 34 37);
+  color: #ded8d8;}
+.app-viewport .layui-layer-content{background-color:rgb(34 34 37);
+  color: #ded8d8;}
+.app-viewport .layui-layer-btn.layui-layer-btn-{background-color:rgb(34 34 37);}
+.app-viewport .layui-layer-content{background-color: rgb(34 34 37);}
+.app-viewport .comment_input{border-color:rgb(191, 191, 191) ;
+  background-color:#2d3132;}
+.app-viewport textarea#comment_input0{color:rgb(191, 191, 191) ;}
+.app-viewport div.leave_item_bg > div.layui-card.layui_card_bottom > div > div > label{color: #fffafa;}
+.app-viewport img{opacity: .8 ;}
+.app-viewport .layui-layer-btn a, .app-viewport .layui-layer-dialog .layui-layer-ico .layui-layer-close, .app-viewport .layui-layer-setwin a{background-color: #6d6464;}
+.app-viewport dl.layui-anim.layui-anim-upbit{background-color: #2d3132;
+    color: #fffafa;}
+.app-viewport .layui-form-select dl dd.layui-this{background-color: #3d72ee ;}
+.app-viewport textarea#leave_comment.layui-textarea{color: rgb(191, 191, 191) ;}
+.app-viewport .layui-laydate, .app-viewport .layui-laydate-hint{background-color: #2d3132;
+    color: #fffafa;}
+.app-viewport .laydate-footer-btns span{background-color: #2d3132;}
+.app-viewport .layui-card{background-color: #2d3132;}
+.app-viewport .layui-row{color: rgb(191, 191, 191) ;}
+.app-viewport .layui-laypage a, .app-viewport .layui-laypage span{color: rgb(191, 191, 191) ;}
+.app-viewport input{color: rgb(191, 191, 191) ;}
+.app-viewport .layui-laypage button, .app-viewport .layui-laypage input{background-color: #383d3f;
+    
+    color: rgb(191, 191, 191) ;}
+.app-viewport .layui-laypage .layui-laypage-curr .layui-laypage-em{background-color: #191919;}
+.app-viewport .leave_item_bg{background-color: #151617 ;}
+.app-viewport legend{color: #fffafa;}
+.app-viewport .layui-tree-txt{color: rgb(191, 191, 191) ;}
+.app-viewport .layui-tree-entry:hover{background-color:#353433 ;}
+.app-viewport .layui-laypage a, .app-viewport .layui-laypage button, .app-viewport .layui-laypage input, .app-viewport .layui-laypage select, .app-viewport .layui-laypage span{border: 0px solid #e2e2e2;}
+.app-viewport .layui-laypage .layui-laypage-curr .layui-laypage-em{top: 0px;}
+.app-viewport .layui-form-checkbox[lay-skin=primary] i{background-color:#515153  ;}
+.app-viewport .layui-form-checkbox i{color:#515153  ;}
+.app-viewport .layui-form-checked[lay-skin=primary] i{color: #fff ;
+    background-color:#006057 ;}
+.app-viewport .info_top_div{color:#3aadcb;}
+.app-viewport .layui-laydate-content td{color: #d2d2d2 ;}
+.app-viewport .layui-laydate-content .laydate-day-prev{color: #666 ;}
+.app-viewport td.laydate-day-next{color: #666 ;}
+.app-viewport .layui-laydate-content>.layui-laydate-list{background-color: rgb(56,61,63);}
+.app-viewport .bottom_line{border-bottom: 1.2px solid #8e8e8e;}
+.app-viewport .layui-bg-red{background-color: #FF0000;}
+.app-viewport .info_top_div{color: #00FFFF;}
+.app-viewport .layui-elem-quote{background-color: transparent;}
+.app-viewport .info_div{padding: 15px;}
+.app-viewport .layui-laypage .layui-laypage-count, .app-viewport .layui-laypage .layui-laypage-limits, .app-viewport .layui-laypage .layui-laypage-refresh, .app-viewport .layui-laypage .layui-laypage-skip{border-radius: 5px;}
+.app-viewport .layui-laypage a, .app-viewport .layui-laypage button, .app-viewport .layui-laypage input, .app-viewport .layui-laypage select, .app-viewport .layui-laypage span{border-radius: 5px;}
+.app-viewport .layui-laypage .layui-laypage-curr .layui-laypage-em{}
+.app-viewport .layui-laypage button, .app-viewport .layui-laypage input{background-color: #576f7b;
+    color: #fffafa;}
+.app-viewport .layui-laypage a, .app-viewport .layui-laypage-next{background-color: #383d3f;}
+.app-viewport blockquote.layui-elem-quote.layui-quote-nm{background-color:transparent;}
+.app-viewport blockquote.layui-elem-quote.layui-quote-nm{}
+.app-viewport .layui-elem-quote{}
+.app-viewport blockquote.layui-elem-quote.layui-quote-nm{border-left: 5px solid #009688;}
+.app-viewport .layui-badge{color: #ffffff;}
+.app-viewport .layui-bg-orange{background-color: #c09020;}
+.app-viewport .layui-bg-blue{background-color: #0080E0;}
+.app-viewport .layui-bg-red{background-color: #D00000;}
+.app-viewport .info_top_div{color: #40b0d0;}
+.app-viewport .layui-laypage .layui-laypage-curr .layui-laypage-em{border-radius: 0px;}
+.app-viewport .check_label{padding: 0px 0px 0px 0px; 
+    float: left;}
+.app-viewport ul.layui-nav{background-color: #303030 ;}

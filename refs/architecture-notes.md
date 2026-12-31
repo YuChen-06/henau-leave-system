@@ -1,110 +1,120 @@
-# 架构说明与路线图
+# 架构说明与路线图（纠偏后现状）
+
+> 更新：2026-12-31，与 `feat/local-mobile-workbench` 上的 UI 纠偏实现一致。上游页面结构与样式来源见同目录其他文档。
 
 ## 1. 目标与硬边界
 
-**目标**：把 LeaveSystem v1.2.1 的四个核心页面做成可离线使用、所有内容可编辑、本地持久化、适配主流手机视口的 Web 复刻；桌面端提供专业的设备实验台用于比较不同机型。
+- **视觉目标**：手机预览内 100% 对齐上游 LeaveSystem v1.2.1 的真实 DOM 与暗色/亮色样式，不做自创卡片、工具条、提示条或现代风装饰。
+- **辅助功能外置**：机型切换、全内容编辑、JSON 备份、截屏导出只存在于桌面侧栏；预览 `.app-viewport` 内看不到工作台文字。
+- **纯本地闭环**：不提交请假/销假/上传/绑定/退出登录等任何写请求，也不请求学校服务器；无代理开关、无保存的 Cookie/Token/Session。
+- **隐私**：仓库与默认状态只含虚构示例数据；真实抓包 HTML 仅作为 `/tmp/opencode/` 本地只读参考，不入库；绑定页身份证号校验后丢弃，不进入持久化或备份。
+- **独立仓库**：项目涉及整套 Layui 主题、状态模型、截屏导出与多视口工作台，与已有业务仓库耦合低，因此在 `/home/yuchen/Projects/henau-leave-system` 独立维护。
 
-**硬边界**
+## 2. 运行形态
 
-1. **纯本地默认、且本项目只提供本地模式**：没有上游代理、没有 Cookie/Token、没有请求学校后端的代码。
-2. 证明上传、请假提交、销假/撤回、账户绑定都只发生于浏览器本地；不申请微信 JS-SDK 定位或真实推送密钥。
-3. 任何真实个人数据、凭证、旧代理日志、数据库、内部截图不进入仓库。示例数据全部为虚构/角色化文案。
-4. 桌面壳与手机应用解耦：壳只负责设备视口与导航，应用可独立运行于 `?embed=1` 或窄屏直访。
-5. 无外部字体、图片、CDN 请求；图标用内联 SVG/CSS，头像通过本地首字母生成。
-
-## 2. 为什么不直接集成到已有项目
-
-| 候选 | 结论 | 理由 |
-| --- | --- | --- |
-| `microportal-myc` | 不直接集成 | uni-app 微信小程序，`pages/studqj/studqj.vue` 仅用 `web-view` 打开学校微信 OAuth 地址；无法在此运行本地可编辑 Vue Web 页面，也不应把实验功能塞进小程序 |
-| `microserviceplusweb` | 不复用 | 虽同为 Vue 3 + Vite + TS + Vant + Pinia，但它是依赖真实后端/K8s 门户的服务平台，引入会混淆部署与网络边界 |
-| 独立 `henau-leave-system` | **采用** | 零上游依赖、零凭证、可独立构建与测试；沿用 Vue 3 + Vite + TypeScript + Pinia 技术栈与移动优先、深色模式约定 |
-
-## 3. 分层
+桌面宽度 ≥ 768px 且非触屏小窗口时：
 
 ```text
-┌────────────────────────────────────────────────────────────┐
-│ Desktop entry (App.vue)                                     │
-│  ├─ window ≥ 768px && !embed → DeviceWorkbench             │
-│  └─ embed=1 或窄屏          → MobileApp (full-screen)       │
-└────────────────────────────────────────────────────────────┘
-          │ iframe: ?embed=1#/leave/...       │ same window on phone
-          ▼                                   ▼
-┌────────────────────────────────────────────────────────────┐
-│ MobileApp (AppFrame.vue)                                   │
-│  UtilityBar（本地模式标识 / 编辑模式 / 主题）                │
-│  AppNav → 请假 | 销假 | 头像菜单（账户设置、更改绑定）        │
-│  RouterView → ApplyPage / ReportPage / AccountPage / ...    │
-└────────────────────────────────────────────────────────────┘
-          │ reads/writes
-          ▼
-┌───────────────────────┐      ┌─────────────────────────────┐
-│ Pinia leave store     │      │ UI primitives               │
-│  persisted state      │      │  BaseModal, DateTimePicker  │
-│  actions / validate   │      │  Toast, ConfirmDialog        │
-└──────────┬────────────┘      └─────────────────────────────┘
-           │ JSON                       │
-           ▼                            ▼
- localStorage                  IndexedDB (`henau-leave-evidence`)
- `henau-leave:v1:state`         binary evidence blobs keyed by id
- `henau-leave:v1:shell`         (localStorage keeps metadata + thumbnail)
+App.vue
+└─ DeviceWorkbench.vue（桌面外壳，深色极简舞台）
+   ├─ aside.wb-sidebar（机型 / 内容编辑 / 截屏导出 + 底部备份入口）
+   ├─ main.wb-main → 缩放舞台 → .device-frame → .device-viewport
+   │   └─ slot: .app-viewport（width/height 精确等于所选机型）
+   │       ├─ AppHeader.vue（60px 顶栏 + 头像下拉）
+   │       ├─ main.app-main（唯一滚动容器）
+   │       │   └─ RouterView → ApplyPage | RecordsPage | AccountPage | BindPage
+   │       └─ ToastHost.vue
+   └─ LocalDataModal.vue（备份 / 导入 / 重置）
 ```
 
-### 3.1 目录规划
+窄屏或触屏小窗口下 `DeviceWorkbench` 只渲染 `.workbench-fullscreen > .app-viewport`，无外壳、无侧栏，视口铺满窗口（100dvh 语义由 CSS 实现）。
+
+页面不是 iframe，而是同一 Vue 应用内的普通 DOM；路由切换、主题切换、侧栏编辑无需跨 frame 通信。
+
+## 3. 目录结构
 
 ```text
 henau-leave-system/
-├── docs/verification.md        # 各阶段实测记录（脱敏）
-├── refs/                       # 脱敏参考库（本目录）
+├── index.html
+├── package.json / package-lock.json
+├── playwright.config.ts / vite.config.ts / vitest.config.ts / tsconfig.json
+├── scripts/privacy-scan.mjs
+├── refs/
+│   ├── pages-and-routes.md
+│   ├── styles-and-theme.md
+│   ├── api-and-behaviors.md
+│   └── architecture-notes.md
 ├── src/
+│   ├── App.vue / main.ts
 │   ├── components/
-│   │   ├── DateTimePicker.vue
-│   │   ├── ConfirmDialog.vue
-│   │   ├── ToastHost.vue
-│   │   └── ...
-│   ├── pages/
-│   │   ├── ApplyPage.vue
-│   │   ├── ReportPage.vue
-│   │   ├── AccountPage.vue
-│   │   ├── RegisterPage.vue
-│   │   └── JumpPage.vue
-│   ├── shell/
-│   │   ├── DeviceWorkbench.vue
-│   │   └── device-presets.ts
-│   ├── stores/leave.ts
-│   ├── lib/                    # 纯函数：时间、上传校验、导入校验、证据存储
-│   ├── styles/
-│   └── router/
-├── tests/                      # Vitest 单测 + Playwright 多视口 E2E
-└── ...
+│   │   ├── DeviceWorkbench.vue        # 外壳、侧栏页签、舞台、全屏分支
+│   │   ├── AppHeader.vue              # 原版导航、未销假红点、头像下拉
+│   │   ├── EvidenceUploader.vue       # 原版上传按钮 + 进度/缩略图/删除重传
+│   │   ├── LocalDataModal.vue         # 备份、校验导入、恢复默认
+│   │   ├── apply/ApplyConfigPanel.vue # 侧栏“请假配置”编辑
+│   │   ├── records/RecordCard.vue     # 原版卡片、徽标、折叠、状态操作
+│   │   ├── records/ReportDialog.vue   # 立即销假弹窗
+│   │   ├── ui/                        # BaseModal、ConfirmDialog、DateTimePicker、
+│   │   │                              # LayuiSelect、ToastHost、LayuiSwitch 等
+│   │   └── workbench/
+│   │       ├── WorkbenchContentPanel.vue  # 全部内容编辑（分组折叠）
+│   │       └── WorkbenchExportPanel.vue   # 视口/整页 PNG 导出
+│   ├── pages/                         # ApplyPage / RecordsPage / AccountPage / BindPage
+│   ├── stores/leave.ts                # Pinia 状态与动作
+│   ├── composables/                   # useDevicePreview、useLocalDataModal、useToast
+│   ├── router/index.ts
+│   ├── lib/                           # 日期、证据校验、IndexedDB、导入校验、编号、导出
+│   ├── types/leave.ts
+│   └── styles/
+│       ├── base.css                   # 桌面工作台基础样式，全部限定在侧栏/舞台
+│       ├── device-workbench.css       # 工作台 scoped 样式
+│       ├── classic-upstream.css       # 脱敏上游内联规则（194 行纯规则）
+│       ├── classic-overrides.css      # 原版暗色基线补全（导航/表单/按钮等）
+│       ├── classic-pages.css          # 弹窗、上传、账户、绑定、记录与亮色补充
+│       └── classic-light.css          # 亮色主题覆盖
+└── tests/
+    ├── unit/                          # datetime / evidence / ids / validation
+    └── e2e/                           # strict-replica.spec.ts / workbench.spec.ts
 ```
 
-单文件 ≤ 800 行；复杂页面拆分为子组件。
+单文件均 ≤ 800 行。旧文件 `AppTabBar.vue`、`styles/pages/*`、旧 `classic-base/apply/records/account.css` 已删除。全仓仅 `node_modules/layui@2.6.0` 一份 Layui。
 
-## 4. 设备实验台设计
+## 4. 样式隔离与主题
 
-### 4.1 设备预设
+`src/main.ts` 的样式顺序：
 
-| 组别 | 名称 | 视口（CSS px） |
+1. `layui/dist/css/layui.css`（Layui 官方样式，唯一基础样式源）
+2. `./styles/base.css`（只允许 `.wb-*` / `.device-*` / 桌面外壳类）
+3. `./styles/classic-upstream.css`（所有选择器以 `.app-viewport` 开头）
+4. `./styles/classic-overrides.css`
+5. 组件内 `classic-light.css`、`classic-pages.css` 由对应入口/页面引入
+
+主题由 `document.documentElement.dataset.theme` 驱动：
+
+- 默认 `dark`；`auto` 根据 `prefers-color-scheme` 解析为 `dark` / `light`。
+- 暗色基线直接写在 `classic-upstream.css` 与 `classic-overrides.css` 的 `.app-viewport ...` 规则中。
+- 亮色统一用 `html[data-theme='light'] .app-viewport ...` 覆盖，保证不影响侧栏。
+
+关键原版色值：
+
+| 部位 | 暗色 | 亮色 |
 | --- | --- | --- |
-| 小屏 iOS | iPhone SE | 375 × 667 |
-| 主流 iOS | iPhone 14/15/16 | 390 × 844 |
-| 主流 iOS | iPhone 15/16 Pro | 393 × 852 |
-| 主流 iOS | iPhone 16 Pro | 402 × 874 |
-| 大屏 iOS | iPhone Pro Max | 430 × 932 |
-| 主流 Android | Android 紧凑 | 360 × 800 |
-| 主流 Android | Android 标准 | 384 × 854 |
-| 大屏 Android | Pixel / 大屏安卓 | 412 × 915 |
-| 自定义 | 用户输入 | 宽 320–480、高 568–1000 |
+| 预览背景 / `.app-main` | `#191919` | `#fcfcfc` |
+| 容器/卡片区 | `#151617` | `#fff` |
+| 顶部导航 | `#303030` | `#f0f0f0` |
+| 通用文字 | `rgb(191,191,191)` | `#000` |
+| 激活下划线 | `#7bc5ae`（高 5px，贴底） | `#7bc5ae` |
+| 表单 label | `#383d3f` | `#fbfbfb` |
+| input / textarea / 卡片 | `#2d3132` | `#fff` |
+| 上传 / 提交按钮 | `#006057` | `#006057` |
+| 重置按钮 | `#712121` 白字 | `#712121` 白字 |
+| 账户标签 / 分隔线 | `#4195b7` / `#8e8e8e` | 同色系 / `#ddd` |
 
-### 4.2 尺寸与缩放
+工作台所有类以 `wb-` / `device-` 为前缀，`device-workbench.css` 为 scoped；`base.css` 中对手机预览的样式只负责 `.device-viewport`、`.app-viewport`、`.app-main` 的容器结构（精确尺寸、滚动、背景），不设置按钮、表单、卡片等业务外观。
 
-- iframe 所在 `.device-screen` 使用 `box-sizing: content-box; border: 0`，`width: <w>px; height: <h>px`；装饰边框通过 `box-shadow`/伪元素实现，因此 `iframe.clientWidth === w`、`clientHeight === h` 恒定成立。
-- 当舞台可用高度小于设备高度（例如 1440×900 下 430×932），仅对**外层预览容器**应用 `transform: scale(k)` 并同步缩小占位盒；内部 iframe 的 CSS 视口仍为精确 w×h。缩放上限 1，最小留白 24px。
-- 捕获 iframe `hashchange` 或通过同源 `contentWindow.location.hash` 同步当前页面；切换设备只改变容器尺寸，不重载 iframe，表单草稿不丢失。
-- 窄屏（窗口宽 <768px）或直接访问 `?embed=1`：不渲染设备壳，应用全屏 `100dvh`，遵从安全区 `env(safe-area-inset-*)`。
+## 5. 状态与持久化
 
-## 5. 状态模型（v1）
+`src/stores/leave.ts` 使用 Pinia setup store，状态经 `src/lib/storage.ts` 写入 `localStorage['henau-leave:v1:state']`（版本 `schemaVersion: 1`），监听深度变化并容错解析。
 
 ```ts
 interface LeaveState {
@@ -124,10 +134,10 @@ interface LeaveState {
   avatar: { initials: string; hue: number }
   applyConfig: {
     notice: string
+    commentPlaceholder: string
     leaveTypes: Array<{ id: string; label: string; special: boolean }>
     renewalOptions: Array<{ id: string; label: string; endTime: string }>
     approvers: Array<{ id: string; name: string; scope: string }>
-    commentPlaceholder: string
   }
   applyDraft: {
     name: string
@@ -138,101 +148,68 @@ interface LeaveState {
     approverId: string
     reason: string
   }
-  evidence: {
-    id: string
-    name: string
-    mime: string
-    size: number
-    uploadedAt: string
-    previewDataUrl: string   // 小型缩略图，仅用于展示/导出摘要
-    pendingFor?: 'apply' | 'report'
-    reportRecordId?: string
-  } | null
-  records: LeaveRecord[]
-}
-
-interface LeaveRecord {
-  id: string               // 例如 LV-2026-0001
-  createdAt: string
-  startTime: string
-  endTime: string
-  duration: string         // 可编辑展示文本，默认按起止时间计算
-  leaveType: string
-  reason: string
-  status: LeaveStatus      // 0..8 或字符串枚举，界面显示中文标签/颜色
-  evidenceStatus: 'none' | 'required' | 'uploaded' | 'reviewed'
-  evidenceName: string
-  evidenceId?: string
-  approvers: Array<{ name: string; comment: string; approved: boolean }>
-  student: { name: string; studentNumber: string; gradeMajorClass: string; phone: string }
-  overdueCount: number
-  reportTime: string
-  reportComment: string
+  recordsNotice: string
+  registerNotice: string
+  records: LeaveRecord[]        // 含 id、假务编号、时间、状态、审批人、证明引用等
+  evidenceByKey: Record<string, EvidenceMeta> // 申请草稿与各记录证明的元数据/缩略图
 }
 ```
 
-- 所有展示字段都可编辑：账户信息、横幅、类型、续假条目、批假人、头像首字母/色相、草稿所有字段、记录所有字段及其嵌套审批信息。
-- 状态/证明状态使用枚举映射，界面用颜色徽标，编辑表单用中文下拉，两者双向同步。
+- 证明 Blob 存于 IndexedDB `henau-leave-evidence` / object store `files`，key 为状态中的证据 id；元数据与缩略图（data URL）保存在 `localStorage` 状态里，刷新后无需重新选图。
+- 导入导出经 `validateState` 严格校验结构、大小与枚举；JSON 备份不含二进制原文件（只含元数据，导入后原图需重新上传），此行为在备份弹窗中说明。
+- 编号生成见 `src/lib/ids.ts`：默认示例编号 `337296…337291` 为六位数字；新提交从现存与观测最大值之上随机生成未使用的六位数字。
 
-## 6. 持久化、导入导出与证据文件
+## 6. 请假、销假与上传链路
 
-### 6.1 localStorage
+- **ApplyPage**：`store.submitApplication()` 校验姓名、起止时间、类型、类型联动、批假人、缘由等；成功后写入一条“待批准”记录、将草稿证据转挂到该记录并清空草稿，toast 提示“申请已提交，编号 No.xxxxxx（待批准）”。
+- **提交门禁**：批假人字段在选中后续假选项中对应审批人后，需在审批人下拉中可见；病假必须选择续假条目。
+- **RecordsPage**：每页 6 条；卡片默认折叠，点击头部展开完整详情；状态操作按状态映射（立即销假、上传证明、撤回申请）；`ReportDialog` 内填写实际销假时间与说明，成功后更新记录状态并显示徽标。
+- **EvidenceUploader**：隐藏 file input + 原版 `#upload_button`；选中后 `validateEvidenceFile` 校验扩展名/MIME/文件头/≤16MB，`image.ts` 生成缩略图与预览；写入 IndexedDB 并更新 store；`#progress_div` 展示缩略图、文件名/大小、重新上传与删除。错误以原位提示和 toast 呈现，不弹出浏览器 alert。
+- **DateTimePicker**：原生 readonly input + 自绘 Laydate 风格弹层，复用 Layui 视觉；小时 24 项、分钟仅 `00/10/20/30/40/50` 六项；按所选日期与当前/最早时间禁用非法档位；位置以 `.leave-page` 为坐标原点并在打开后滚动选中项入视野。
 
-- Key：`henau-leave:v1:state`，保存完整 `LeaveState`（含元数据与小型缩略图，不含原始大文件）。
-- 写入策略：状态变更后同步写入（带 `try/catch`，本地配额不足时展示错误并回退到内存状态，不静默丢失）。
-- 首次启动写入默认演示状态，使用明确的虚构数据（如「示例同学」「2026000001」与占位审批角色）。
-- 「一键重置」：恢复默认演示状态，清空 IndexedDB 中的证据对象，回到请假页；需确认。
-- JSON 导入：解析 → 结构校验/迁移 → 枚举/日期合法化 → 写 store/localStorage；拒绝未知版本、巨大文件（>2MB）或非法结构，并给出错误提示。
-- JSON 导出：`Blob` 下载，文件名 `henau-leave-backup-YYYYMMDD-HHmm.json`，包含 schema 版本与当前状态，不含原始二进制证据，只保留缩略图与元数据；若当前有证据文件，导出说明中注明不含原图。
+## 7. 设备实验台
 
-### 6.2 为什么原始文件放 IndexedDB
+- 8 组预设（`src/composables/useDevicePreview.ts`）：375×667、390×844、393×852、402×874、430×932、360×800、384×854、412×915。
+- 自定义范围 280–1200 × 480–1600，合法整数即时生效；非法值显示行内提示并禁用应用按钮。
+- 设备外框用 `box-shadow` / padding 绘制，内部 `.device-viewport` 宽度精确等于预设值（无 border 扣减）；390 预设 `clientWidth === 390`。
+- 舞台按比例缩放（`transform: scale`）适配可用区域；缩放只影响视觉，不改变内部布局视口。切换机型不重建页面，草稿与滚动状态保留。
+- 窄屏（宽度 < 768px）或触屏小窗口自动进入全屏无壳模式；此分支下不渲染侧栏与本地数据弹窗。
 
-- 浏览器 localStorage 通常只有约 5 MiB 配额/源，而单张证明图片允许到 16 MiB；把 16 MiB 文件转 base64 再塞进 localStorage 必然超出配额。
-- 因而原始 Blob 保存在 IndexedDB `henau-leave-evidence`（object store `files`，key 为证据 id）；localStorage 保留证据元数据、展示缩略图和引用 id。这样 16 MiB 上限是真实可用的，且刷新后仍可预览和删除。
-- 缩略图：在浏览器用 `createImageBitmap`/Image + canvas 缩小到长边 ≤ 320px，输出 JPEG/WebP data URL；GIF 仅取首帧，BMP 由浏览器解码。若解码失败，仍可保存原文件但缩略图使用占位图并提示。
-- 失败原因区分：类型不支持、超过 16 MiB、文件为空/读取失败、图片无法解码（用于预览）、IndexedDB 写入失败（配额）。其中类型/大小错误不读取文件内容。
+## 8. 截屏导出与备份
 
-### 6.3 上传交互状态机
+`WorkbenchExportPanel.vue` 使用 `html-to-image` 的 `toPng`，仅抓取 `.app-viewport`（而非整页外壳）：
 
-```text
-idle → validating → reading → saving → ready
-          │            │         │
-          └────────────┴─────────┴──→ error(reason) → 可重新选择
-ready（可预览/删除/重传；同名不同文件也覆盖当前草稿证据）
-```
+- **当前视口**：截取可见区域，输出宽高 = 当前视口 × 倍率，390×844@1× 精确为 390×844。
+- **整页长图**：临时展开 `.app-main` 与 `.app-viewport` 的可视高度到内容高度后截图，再恢复样式；输出宽度不变、高度 ≥ 视口高度。
+- 倍率支持 1× / 2× / 3×；文件名 `henau-leave-<page>-<view|full>-<w>x<h>@<ratio>x-<yyyyMMdd-HHmmss>.png`。
+- 导出时临时隐藏滚动条、输入光标与焦点环；不显示任何工作台文字或外壳。
+- `LocalDataModal.vue` 提供 JSON 导出/复制、文件或文本导入校验预览与恢复默认值；恢复默认会清空 localStorage 状态并重新加载页面。
 
-- 点击上传按钮 → 隐藏 `<input type=file accept=...>`；仅 `change` 事件有效。
-- 校验：文件存在、size > 0、size ≤ 16,777,216、扩展名与 MIME 在允许集合。
-- `ready` 后展示缩略图、文件名、大小、删除按钮、重新上传；上传中的按钮显示进度/禁用，防重复。
-- 删除：移除 IndexedDB 对象 + 清空状态 + 输入框 value 重置，允许再次选择同名文件。
-- 请假提交时把当前证据元数据附到新记录；本地新证据归入 `evidence` 草稿并随记录显示。
-- 销假页的已上传证明可打开弹层预览（从 IndexedDB 取 Blob → object URL，关闭时 revoke）；历史演示记录没有真实文件时展示示例占位说明，不上网。
+## 9. 验证与质量门禁
 
-## 7. 安全与隐私
+| 命令 | 覆盖内容 |
+| --- | --- |
+| `npm run typecheck` | `vue-tsc --noEmit` 全量类型检查 |
+| `npm run test:unit` | 56 项：整 10 分钟/时间校验、证据文件规则、编号、请假字段校验 |
+| `npm run build` | 类型检查 + Vite 生产构建 |
+| `npm run test:e2e` | 7 项 Playwright：四页面原版结构/无本地文案/无溢出/console 0；请假/销假/账户/绑定细节；全屏 390/320；8 组预设+自定义宽高；侧栏编辑与主题持久化及重置；日期整十分钟/上传校验与刷新保留/提交闭环；视口/整页/2× 导出 PNG 尺寸 |
+| `npm run scan:privacy` | 提交前扫描真实 Cookie、Token、学号、身份证号、手机号、审批人等模式 |
 
-- 不复制上游真实头像 URL、姓名、学号、手机号、审批人、Cookie、会话或签名。
-- Git 忽略规则覆盖凭证/会话/数据库/日志/截图/构建产物；`scripts/privacy-scan.mjs` 与测试扫描源码/提交前暂存区，阻止敏感值进入版本库。
-- JSON 导入的所有字符串都通过 Vue 插值渲染，不拼 HTML；导入大小有上限并做 schema 校验，防止超大文件和结构异常拖垮界面。
-- 账户绑定身份证号只在表单校验时使用，写入本地账户/历史时仅存掩码；不预填、不导出完整证件号。
-- 没有 `fetch`/`XMLHttpRequest`/WebSocket 业务代码。端到端测试监听全部请求，断言只访问本地 dev server 资源。
+隐私门禁与 Git 规范：分支 `main` + 功能分支；Conventional Commits（`feat(ui)`、`fix(upload)`、`refactor(css)`、`test(e2e)`、`docs(refs)` 等）小步提交；`.gitignore` 忽略 `*cookie*`、`*token*`、`*session*`、`*.db`、`*.sqlite*`、`.env*`、日志、截图、临时脚本、`node_modules/`、`dist/`、`__pycache__/` 等。
 
-## 8. 路线图
+## 10. 路线图
 
-### 已完成范围（本轮目标）
+已完成：
 
-- [x] Git + 忽略规则 + 脱敏 `refs/`
-- [ ] 设备工作台：8 个预设 + 自定义宽高 + 精确视口 + fit 缩放 + 窄屏无壳
-- [ ] 请假页：全字段编辑、续假联动、日期时间选择器（10 分钟）、本地提交到销假
-- [ ] 证明上传：类型/16 MiB 校验、缩略图、删除/重传、IndexedDB 持久化
-- [ ] 销假页：搜索/状态筛选（本地增强）、折叠详情、CRUD、分页、撤回/销假本地流转、证据预览
-- [ ] 账户页：全字段编辑、亮/暗/自动主题、本地推送演示
-- [ ] 绑定页/跳转页：校验、本地绑定、错误态
-- [ ] 导入/导出/重置、跨刷新持久化
-- [ ] 单测 + Playwright 多视口/全链路测试 + 脱敏扫描
+- [x] 四页面原版结构/主题纠偏与样式隔离
+- [x] 8 组预设 + 自定义宽高 + 窄屏无壳全屏
+- [x] 侧栏全内容编辑、主题切换、JSON 备份/导入/重置
+- [x] 证明上传 16MB/类型校验、缩略图、删除重传、本地持久化
+- [x] 当前视口/整页长图与 1×/2×/3× 纯净 PNG 导出
+- [x] 单元测试、Playwright E2E、README 与 refs 同步
 
-### 后续可扩展（不在本轮承诺）
+后续可选（不在本轮范围）：
 
-- 截图导出到剪贴板、更多设备旋转与 DPR 模拟。
-- 将证明原图导出为可选 zip 备份（当前 JSON 不含原图）。
-- 可选、默认关闭的**只读**代理文档；若实现，必须作为独立目录/进程、显式环境开关、只允许 GET、绝不携带或写入仓库凭证。
-- 与真实学校后端集成不作为本项目目标。
+- 为导出增加离屏渲染降级（当 `html-to-image` 受个别浏览器字体栅格化限制时）。
+- 按月分组记录或真实“分页每页条数”配置（仅当上游提供对应 UI 时）。
+- 导出备份时附带压缩后的证明原图（需先设计隐私确认与大小上限）。
