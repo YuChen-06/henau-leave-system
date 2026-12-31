@@ -49,10 +49,6 @@ function togglePush(): void {
         <div data-testid="account-phone-value">{{ store.state.account.phone || '—' }}</div>
       </div>
       <div class="layui-row bottom_line info_div">
-        <div class="note_div">微信号</div>
-        <div data-testid="account-wechat-value">{{ store.state.account.wechatId || '—' }}</div>
-      </div>
-      <div class="layui-row bottom_line info_div">
         <div class="note_div">账户角色</div>
         <div data-testid="account-role-value">{{ store.state.account.role || '学生' }}</div>
       </div>

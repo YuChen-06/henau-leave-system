@@ -41,8 +41,8 @@ const router = createRouter({
   },
 })
 
-router.afterEach((to) => {
-  document.title = typeof to.meta.title === 'string' ? to.meta.title : '请假'
+router.afterEach(() => {
+  document.title = 'HENAU LeaveSystem'
 })
 
 export default router

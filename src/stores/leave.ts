@@ -1,10 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
-import type {
-  ApplyValidationErrors,
-  RecordValidationErrors,
-} from '../lib/validation'
-import { hasApplyErrors, hasRecordErrors, validateApplyDraft, validateRecordForSave } from '../lib/validation'
+import type { ApplyValidationErrors } from '../lib/validation'
+import { hasApplyErrors, validateApplyDraft } from '../lib/validation'
 import type {
   ApproverOption,
   EvidenceMeta,
@@ -18,12 +15,9 @@ import { createDefaultState } from '../lib/state'
 import { loadState, saveState } from '../lib/storage'
 import { formatDateTime, startOfDay, addDays, setClock, computeDuration } from '../lib/datetime'
 import { makeId, nextLeaveNumber } from '../lib/ids'
-import { cloneRecord } from '../lib/records'
 import { deleteEvidenceBlob } from '../lib/evidence-db'
 
 type SubmitResult = { ok: true; record: LeaveRecord } | { ok: false; errors: ApplyValidationErrors }
-type SaveRecordResult = { ok: true } | { ok: false; errors: RecordValidationErrors }
-type ReportResult = { ok: true } | { ok: false; error: string }
 
 export const useLeaveStore = defineStore('leave', () => {
   const state = ref<LeaveState>(loadState())
@@ -40,11 +34,17 @@ export const useLeaveStore = defineStore('leave', () => {
     { deep: true },
   )
 
-  // 默认草稿姓名跟随账户姓名；用户单独改过草稿姓名后不再覆盖。
+  // 账户姓名与请假页姓名是同一份内容：无论在侧栏还是手机预览里修改，都实时双向同步。
   watch(
     () => state.value.account.displayName,
-    (name, oldName) => {
-      if (state.value.applyDraft.name === oldName) state.value.applyDraft.name = name
+    (name) => {
+      if (state.value.applyDraft.name !== name) state.value.applyDraft.name = name
+    },
+  )
+  watch(
+    () => state.value.applyDraft.name,
+    (name) => {
+      if (state.value.account.displayName !== name) state.value.account.displayName = name
     },
   )
 
@@ -253,64 +253,12 @@ export const useLeaveStore = defineStore('leave', () => {
     return true
   }
 
-  function withdrawRecord(id: string): boolean {
-    const record = state.value.records.find((item) => item.id === id)
-    if (!record || record.status !== 0) return false
-    record.status = 1
-    return true
-  }
-
-  function reportRecord(id: string, comment: string): ReportResult {
-    const record = state.value.records.find((item) => item.id === id)
-    if (!record) return { ok: false, error: '记录不存在或已被删除。' }
-    if (record.status !== 3 && record.status !== 5) return { ok: false, error: '当前状态不能销假。' }
-    const trimmed = comment.trim()
-    if (record.status === 5 && !trimmed) return { ok: false, error: '逾期销假需要填写原因说明。' }
-    const fromOverdue = record.status === 5
-    record.status = fromOverdue ? 6 : 4
-    record.reportTime = formatDateTime(new Date())
-    if (trimmed) record.reportComment = trimmed
-    return { ok: true }
-  }
-
-  function addRecord(record: LeaveRecord): SaveRecordResult {
-    const errors = validateRecordForSave(record, state.value.records)
-    if (hasRecordErrors(errors)) return { ok: false, errors }
-    state.value.records.unshift(cloneRecord(record))
-    return { ok: true }
-  }
-
-  function updateRecord(record: LeaveRecord): SaveRecordResult {
-    const index = state.value.records.findIndex((item) => item.id === record.id)
-    if (index < 0) return { ok: false, errors: { leaveNumber: '记录不存在或已被删除。' } }
-    const errors = validateRecordForSave(record, state.value.records)
-    if (hasRecordErrors(errors)) return { ok: false, errors }
-    state.value.records.splice(index, 1, cloneRecord(record))
-    return { ok: true }
-  }
-
   function setAvatarDataUrl(dataUrl: string): void {
     state.value.avatar.dataUrl = dataUrl
   }
 
   function clearAvatarDataUrl(): void {
     delete state.value.avatar.dataUrl
-  }
-
-  async function deleteRecord(id: string): Promise<boolean> {
-    const index = state.value.records.findIndex((item) => item.id === id)
-    if (index < 0) return false
-    const meta = state.value.evidenceByKey[id]
-    delete state.value.evidenceByKey[id]
-    state.value.records.splice(index, 1)
-    if (meta?.id) {
-      try {
-        await deleteEvidenceBlob(meta.id)
-      } catch {
-        // 忽略索引库清理失败，记录删除已生效。
-      }
-    }
-    return true
   }
 
   return {
@@ -335,10 +283,5 @@ export const useLeaveStore = defineStore('leave', () => {
     removeRenewalOption,
     addApprover,
     removeApprover,
-    withdrawRecord,
-    reportRecord,
-    addRecord,
-    updateRecord,
-    deleteRecord,
   }
 })

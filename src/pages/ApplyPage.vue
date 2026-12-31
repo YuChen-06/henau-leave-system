@@ -60,6 +60,24 @@ function onEnd(value: string): void {
   endOpen.value = false
   clearError('endTime')
 }
+function onApproverCustom(value: string): void {
+  const label = value.trim()
+  if (!label) return
+  const matched = config.value.approvers.find((item) => formatApproverLabel(item) === label)
+  if (matched) {
+    draft.value.approverId = matched.id
+    clearError('approverId')
+    return
+  }
+  const parsed = label.match(/^(.+?)(?:\s*[（(]([^（）()]+)[)）])?$/u)
+  const name = (parsed?.[1] ?? label).trim().slice(0, 30) || label.slice(0, 30)
+  const scope = (parsed?.[2] ?? '').trim().slice(0, 60)
+  const target = config.value.approvers.find((item) => item.id === draft.value.approverId) ?? store.addApprover()
+  target.name = name
+  target.scope = scope
+  draft.value.approverId = target.id
+  clearError('approverId')
+}
 function onEvidence(meta: EvidenceMeta | null): void {
   const previous = store.state.evidenceByKey.apply
   if (meta) {
@@ -117,14 +135,17 @@ async function confirmReset(): Promise<void> {
         <div class="layui-input-block">
           <input
             id="stu_name"
-            :value="draft.name"
+            v-model="draft.name"
             class="layui-input"
             :class="{ 'is-invalid': errors.name }"
             type="text"
             name="stu_name"
             placeholder="您的姓名"
-            readonly
+            maxlength="30"
+            autocomplete="name"
+            data-testid="apply-name"
             :aria-invalid="Boolean(errors.name)"
+            @input="clearError('name')"
           />
         </div>
         <p v-if="errors.name" class="leave-field-error" role="alert">{{ errors.name }}</p>
@@ -211,9 +232,11 @@ async function confirmReset(): Promise<void> {
             placeholder="请选择"
             aria-label="批假人"
             testid="approver"
+            allow-custom
             :invalid="Boolean(errors.approverId)"
             @update:model-value="draft.approverId = $event"
             @change="clearError('approverId')"
+            @custom="onApproverCustom"
           />
         </div>
         <p v-if="errors.approverId" class="leave-field-error" role="alert">{{ errors.approverId }}</p>

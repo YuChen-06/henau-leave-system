@@ -1,4 +1,4 @@
-import type { BadgeTone, EvidenceStatus, LeaveRecord, LeaveStatus } from '../types/leave'
+import type { BadgeTone, EvidenceStatus, LeaveStatus } from '../types/leave'
 
 export interface LeaveStatusMeta {
   label: string
@@ -47,17 +47,4 @@ export function isLeaveStatus(value: unknown): value is LeaveStatus {
 
 export function isEvidenceStatus(value: unknown): value is EvidenceStatus {
   return typeof value === 'string' && value in EVIDENCE_STATUS_META
-}
-
-export function canWithdrawRecord(record: LeaveRecord): boolean {
-  return record.status === 0
-}
-
-export function canReportRecord(record: LeaveRecord): boolean {
-  return record.status === 3 || record.status === 5
-}
-
-/** 与原版一致：未上传/需要补传的证明对所有状态开放补传；已上传/已审核只读预览。 */
-export function canUploadRecordEvidence(record: LeaveRecord): boolean {
-  return record.evidenceStatus === 'none' || record.evidenceStatus === 'required'
 }

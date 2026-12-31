@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useLeaveStore } from '../stores/leave'
+import { avatarInitial } from '../lib/avatar'
 
 const store = useLeaveStore()
 const route = useRoute()
@@ -24,7 +25,7 @@ const avatarStyle = computed(() => {
   return { background: `hsl(${avatar.hue} 38% 46%)` }
 })
 const avatarText = computed(() =>
-  store.state.avatar.dataUrl ? '' : store.state.avatar.initials || store.state.account.displayName.slice(0, 1) || '同',
+  store.state.avatar.dataUrl ? '' : avatarInitial(store.state.account.displayName),
 )
 
 function onDocumentPointer(event: PointerEvent): void {

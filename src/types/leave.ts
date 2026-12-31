@@ -10,14 +10,12 @@ export interface AccountInfo {
   studentNumber: string
   majorClass: string
   phone: string
-  wechatId: string
   role: string
   bindTime: string
   pushEnabled: boolean
 }
 
 export interface AvatarStyle {
-  initials: string
   hue: number
   /** 侧栏上传压缩后的本地头像（data URL，仅存浏览器 localStorage）。 */
   dataUrl?: string

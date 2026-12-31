@@ -94,23 +94,11 @@ html[data-theme='light'] .app-viewport #progress_div .layui-progress-bar { backg
 html[data-theme='light'] .app-viewport #progress_div .layui-progress { background-color: #f2f2f2; }
 html[data-theme='light'] .app-viewport #progress_div .evidence-thumb { border-color: #e6e6e6; }
 
-/* 销假页 */
-html[data-theme='light'] .app-viewport .records-classic .leave_item_bg { background-color: #f2f2f2 !important; }
-html[data-theme='light'] .app-viewport .records-classic .record-col > .layui-card { background-color: #fff !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
-html[data-theme='light'] .app-viewport .records-classic .card_header,
-html[data-theme='light'] .app-viewport .records-classic .record_detail { color: #333 !important; border-color: #e6e6e6; background: transparent !important; }
-html[data-theme='light'] .app-viewport .records-classic .record_detail .evidence_link_font { color: #2060d0 !important; }
-html[data-theme='light'] .app-viewport .records-classic .record_detail .overdue_text { color: #d00000 !important; }
-html[data-theme='light'] .app-viewport .records-classic .card-badge { color: #fff !important; }
-html[data-theme='light'] .app-viewport .records-classic #pagebar.layui-laypage a,
-html[data-theme='light'] .app-viewport .records-classic #pagebar .layui-laypage-curr { background-color: #fff !important; border: 1px solid #e6e6e6; color: #333 !important; }
-html[data-theme='light'] .app-viewport .records-classic #pagebar.layui-laypage a:hover { color: #009688 !important; }
-html[data-theme='light'] .app-viewport .records-classic #pagebar .layui-laypage-curr .layui-laypage-em { background-color: #009688 !important; }
-html[data-theme='light'] .app-viewport .records-classic #pagebar .layui-laypage-curr em { color: #fff !important; }
-html[data-theme='light'] .app-viewport .records-classic #pagebar .layui-laypage-skip,
-html[data-theme='light'] .app-viewport .records-classic #pagebar .layui-laypage-count { color: #333 !important; }
-html[data-theme='light'] .app-viewport .records-classic #pagebar .layui-laypage-skip input.layui-input { background-color: #fff !important; border: 1px solid #e6e6e6; color: #333 !important; }
-html[data-theme='light'] .app-viewport .records-classic #pagebar .layui-laypage-btn { background-color: #009688 !important; color: #fff !important; }
+/* 销假页（静态示例卡片） */
+html[data-theme='light'] .app-viewport .records-classic .record-card { background-color: #fff !important; border: 1px solid #e6e6e6; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); color: #333; }
+html[data-theme='light'] .app-viewport .records-classic .card_header { color: #333; }
+html[data-theme='light'] .app-viewport .records-classic .record-card .layui-card-body { border-top-color: #e6e6e6; color: #333; }
+html[data-theme='light'] .app-viewport .records-classic .records-empty { color: #999; }
 
 /* 账户页 */
 html[data-theme='light'] .app-viewport.is-account .account-classic .layui-elem-field legend { color: #333 !important; }

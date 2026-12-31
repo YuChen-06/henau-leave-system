@@ -31,12 +31,11 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
     studentNumber: '2026000001',
     majorClass: '2026级数字经济1班',
     phone: '13800000000',
-    wechatId: 'chen_student',
     role: '学生',
     bindTime: at(-120, 9, 30),
     pushEnabled: false,
   }
-  const avatar: AvatarStyle = { initials: '陈', hue: 164 }
+  const avatar: AvatarStyle = { hue: 164 }
   const applyConfig: ApplyConfig = {
     notice: '系统将使用当前账户的信息进行请假申请。',
     leaveTypes: [
@@ -295,7 +294,6 @@ function parseAccount(raw: unknown): AccountInfo {
     studentNumber: readString(source.studentNumber, '账户信息.studentNumber', { max: 30 }),
     majorClass: readString(source.majorClass, '账户信息.majorClass', { max: 80 }),
     phone: readString(source.phone, '账户信息.phone', { max: 30 }),
-    wechatId: readString(source.wechatId, '账户信息.wechatId', { allowEmpty: true, max: 60 }),
     role: readString(source.role, '账户信息.role', { max: 30 }),
     bindTime: readDateTime(source.bindTime, '账户信息.bindTime'),
     pushEnabled: readBoolean(source.pushEnabled, '账户信息.pushEnabled'),
@@ -308,7 +306,6 @@ const AVATAR_DATA_URL_MAX_LENGTH = 200_000
 function parseAvatar(raw: unknown): AvatarStyle {
   const source = readObject(raw, '头像样式')
   const avatar: AvatarStyle = {
-    initials: readString(source.initials, '头像样式.initials', { max: 2 }),
     hue: readNumber(source.hue, '头像样式.hue', 0, 360),
   }
   if (source.dataUrl !== undefined) {
