@@ -43,6 +43,12 @@ function pushToast(message: string, tone: ToastTone = 'success', duration = 3200
   return id
 }
 
+function dismissAllToasts(): void {
+  for (const timer of timers.values()) clearTimeout(timer)
+  timers.clear()
+  toasts.value = []
+}
+
 export function useToast() {
-  return { toasts, pushToast, dismissToast }
+  return { toasts, pushToast, dismissToast, dismissAllToasts }
 }

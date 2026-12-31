@@ -50,8 +50,8 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
       { id: 'renew-3', label: 'No.337295', endTime: at(6, 18) },
     ],
     approvers: [
-      { id: 'approver-1', name: '辅导员 · 林老师', scope: '1–7 天' },
-      { id: 'approver-2', name: '学院副书记 · 周老师', scope: '8 天及以上' },
+      { id: 'approver-1', name: '林老师', scope: '1至7天' },
+      { id: 'approver-2', name: '王老师', scope: '7天以上' },
     ],
     commentPlaceholder: '请输入内容',
   }

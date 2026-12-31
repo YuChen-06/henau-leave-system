@@ -34,6 +34,13 @@ export const EVIDENCE_STATUS_META: Record<EvidenceStatus, EvidenceStatusMeta> = 
 
 export const EVIDENCE_STATUS_OPTIONS: EvidenceStatus[] = ['none', 'required', 'uploaded', 'reviewed']
 
+/** 批假人展示格式对齐上游：`姓名 (1至7天)`，无范围时仅显示姓名。 */
+export function formatApproverLabel(item: { name: string; scope?: string }): string {
+  const name = item.name.trim()
+  const scope = (item.scope ?? '').trim()
+  return scope ? `${name} (${scope})` : name
+}
+
 export function isLeaveStatus(value: unknown): value is LeaveStatus {
   return typeof value === 'number' && Number.isInteger(value) && value in LEAVE_STATUS_META
 }

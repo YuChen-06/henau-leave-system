@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import AppIcon from '../ui/AppIcon.vue'
+import { Plus, Trash2 } from 'lucide-vue-next'
 import DateTimePicker from '../ui/DateTimePicker.vue'
 import { useLeaveStore } from '../../stores/leave'
 import { useToast } from '../../composables/useToast'
@@ -93,7 +93,7 @@ function removeRenewal(item: RenewalOption): void {
           <p class="group-hint">至少保留 1 项；勾选“需续假”后，选择该类型会带出续假记录并锁定开始时间。</p>
         </div>
         <button type="button" class="btn btn-soft btn-xs" data-testid="add-leave-type" @click="addType">
-          <AppIcon name="plus" :size="13" />添加类型
+          <Plus :size="13" />添加类型
         </button>
       </div>
       <div class="rows">
@@ -118,7 +118,7 @@ function removeRenewal(item: RenewalOption): void {
             :aria-label="`删除请假类型：${item.label || index + 1}`"
             @click="removeType(item)"
           >
-            <AppIcon name="trash" :size="15" />
+            <Trash2 :size="15" />
           </button>
         </div>
       </div>
@@ -128,10 +128,10 @@ function removeRenewal(item: RenewalOption): void {
       <div class="group-head">
         <div>
           <h3 class="group-title">批假人列表</h3>
-          <p class="group-hint">名称与审批范围均可直接修改；新增后可在上面的“批假人”下拉中选中。</p>
+          <p class="group-hint">姓名与天数说明均可直接修改，预览按「姓名 (1至7天)」格式展示。</p>
         </div>
         <button type="button" class="btn btn-soft btn-xs" data-testid="add-approver" @click="addApprover">
-          <AppIcon name="plus" :size="13" />添加批假人
+          <Plus :size="13" />添加批假人
         </button>
       </div>
       <div class="rows">
@@ -153,7 +153,7 @@ function removeRenewal(item: RenewalOption): void {
             maxlength="60"
             :aria-label="`批假人 ${index + 1} 审批范围`"
             :data-testid="`approver-scope-${index}`"
-            placeholder="审批范围（选填）"
+            placeholder="天数说明（选填，如 1至7天）"
             @blur="normalizeApprover(item)"
           />
           <button
@@ -163,7 +163,7 @@ function removeRenewal(item: RenewalOption): void {
             :aria-label="`删除批假人：${item.name || index + 1}`"
             @click="removeApprover(item)"
           >
-            <AppIcon name="trash" :size="15" />
+            <Trash2 :size="15" />
           </button>
         </div>
       </div>
@@ -176,7 +176,7 @@ function removeRenewal(item: RenewalOption): void {
           <p class="group-hint">每项记录“原假截止时间”，续假申请的开始时间会自动对齐到所选条目的截止时间。</p>
         </div>
         <button type="button" class="btn btn-soft btn-xs" data-testid="add-renewal" @click="addRenewal">
-          <AppIcon name="plus" :size="13" />添加续假
+          <Plus :size="13" />添加续假
         </button>
       </div>
       <p v-if="store.state.applyConfig.renewalOptions.length === 0" class="empty-renewal">
@@ -195,7 +195,7 @@ function removeRenewal(item: RenewalOption): void {
               @blur="normalizeRenewal(item)"
             />
             <button type="button" class="icon-action danger" :aria-label="`删除续假条目：${item.label || index + 1}`" @click="removeRenewal(item)">
-              <AppIcon name="trash" :size="15" />
+              <Trash2 :size="15" />
             </button>
           </div>
           <DateTimePicker
@@ -232,171 +232,33 @@ function removeRenewal(item: RenewalOption): void {
 </template>
 
 <style scoped>
-.config-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 10px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-}
-.config-group {
-  min-width: 0;
-}
-.config-group + .config-group {
-  padding-top: 15px;
-  border-top: 1px dashed var(--border);
-}
-.group-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.group-head > div {
-  min-width: 0;
-}
-.group-title {
-  margin: 0;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-.group-hint {
-  margin: 3px 0 0;
-  color: var(--text-muted);
-  font-size: 11px;
-  line-height: 1.55;
-}
-.group-head .btn {
-  flex: none;
-}
-.rows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.config-input {
-  min-height: 40px;
-  padding: 8px 10px;
-  border-width: 1.5px;
-  border-radius: 10px;
-  font-size: 13px;
-}
-.type-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 7px;
-}
-.check-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 0 2px;
-  color: var(--text-muted);
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.check-inline input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--primary);
-  cursor: pointer;
-}
-.approver-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) auto;
-  align-items: center;
-  gap: 7px;
-}
-.icon-action {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.icon-action:hover:not(:disabled) {
-  border-color: var(--danger-border);
-  background: var(--danger-soft);
-  color: var(--danger-strong);
-}
-.icon-action:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--focus-ring);
-}
-.icon-action:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-.renewal-row {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 9px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.renewal-head {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.renewal-head .config-input {
-  flex: 1;
-  min-width: 0;
-}
-.renewal-row :deep(.datetime-trigger) {
-  min-height: 40px;
-  font-size: 13px;
-}
-.empty-renewal {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-@container appviewport (max-width: 339px) {
-  .config-card {
-    padding: 12px;
-  }
-  .approver-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .approver-row .name-input {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .approver-row .scope-input {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .approver-row .icon-action {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .group-head {
-    flex-direction: column;
-  }
+.config-card { display: flex; flex-direction: column; gap: 0; margin-top: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.config-group { min-width: 0; padding: 11px 10px; }
+.config-group + .config-group { border-top: 1px solid var(--border); }
+.group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.group-head > div { min-width: 0; }
+.group-title { margin: 0; color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.group-hint { margin: 2px 0 0; color: var(--text-faint); font-size: 10.5px; line-height: 1.55; }
+.group-head .btn { flex: none; }
+.rows { display: flex; flex-direction: column; gap: 6px; }
+.config-input { min-height: 32px; padding: 5px 8px; border-radius: var(--radius-sm); font-size: 12px; }
+.type-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; }
+.check-inline { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 2px; color: var(--text-muted); font-size: 11px; white-space: nowrap; cursor: pointer; }
+.check-inline input { width: 14px; height: 14px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.approver-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) auto; align-items: center; gap: 5px; }
+.icon-action { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); cursor: pointer; }
+.icon-action:hover:not(:disabled) { border-color: var(--danger); color: var(--danger-strong); }
+.icon-action:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.icon-action:disabled { opacity: 0.35; cursor: not-allowed; }
+.renewal-row { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.renewal-head { display: flex; align-items: center; gap: 6px; }
+.renewal-head .config-input { flex: 1; min-width: 0; }
+.renewal-row :deep(.datetime-trigger) { min-height: 32px; font-size: 12px; }
+.empty-renewal { margin: 0; padding: 9px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); color: var(--text-muted); font-size: 11.5px; line-height: 1.6; }
+@media (max-width: 400px) {
+  .approver-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .approver-row .name-input { grid-column: 1; grid-row: 1; }
+  .approver-row .scope-input { grid-column: 1 / -1; grid-row: 2; }
+  .approver-row .icon-action { grid-column: 2; grid-row: 1; }
 }
 </style>

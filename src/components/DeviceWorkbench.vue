@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import AppIcon from './ui/AppIcon.vue'
+import { Check, Download, FileCheck2, Monitor, MonitorCog, Moon, Pencil, Sun } from 'lucide-vue-next'
 import LocalDataModal from './LocalDataModal.vue'
 import { useLocalDataModal } from '../composables/useLocalDataModal'
 import WorkbenchContentPanel from './workbench/WorkbenchContentPanel.vue'
@@ -66,7 +66,7 @@ function measureStage(): void {
     scale.value = 1
     return
   }
-  // 顶部给浮动信息条留白、底部给「手机视图」说明留白；只缩放外壳，不改内部视口
+  // 四周留白 + 底部一行尺寸标注；只缩放外壳，不改内部视口
   const factor = Math.min(1, (rect.width - 48) / outerWidth.value, (rect.height - 96) / outerHeight.value)
   scale.value = Math.max(0.2, Math.floor(factor * 1000) / 1000)
 }
@@ -178,35 +178,31 @@ function syncDraftFromStore(): void {
   <div v-else class="workbench workbench--desktop" data-testid="workbench-desktop">
     <aside class="wb-side" aria-label="机型切换、页面内容编辑与截图导出侧边栏">
       <header class="wb-brand">
-        <div class="wb-logo" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-            <path d="M16 5c-5.5 2.2-9 6.3-9 11.2C7 21.3 11 25 16 27c5-2 9-5.7 9-10.8C25 11.3 21.5 7.2 16 5Z" fill="currentColor" opacity="0.22" />
-            <path d="M16 25V11m0 7c-2.8-.2-5-1.6-6.4-4.1M16 15c2.6-.2 4.8-1.5 6.2-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-          </svg>
+        <div class="wb-brand-main">
+          <div class="wb-logo" aria-hidden="true">
+            <FileCheck2 :size="20" :stroke-width="1.75" />
+          </div>
+          <div class="wb-brand-copy">
+            <p class="wb-eyebrow">HENAU · LeaveSystem v1.2.1</p>
+            <h1 class="wb-title">本地复刻调试台</h1>
+          </div>
         </div>
-        <div class="wb-brand-copy">
-          <p class="wb-eyebrow">HENAU · LeaveSystem v1.2.1</p>
-          <h1 class="wb-title">本地复刻调试台</h1>
+        <div class="wb-theme-switch" role="group" aria-label="界面主题" data-testid="wb-theme-toggle">
+          <button type="button" class="wb-theme-btn" :class="{ 'is-active': store.state.theme === 'dark' }" :aria-pressed="store.state.theme === 'dark'" data-testid="wb-theme-dark" @click="store.setTheme('dark')"><Moon :size="13" /><span>暗黑</span></button>
+          <button type="button" class="wb-theme-btn" :class="{ 'is-active': store.state.theme === 'light' }" :aria-pressed="store.state.theme === 'light'" data-testid="wb-theme-light" @click="store.setTheme('light')"><Sun :size="13" /><span>明亮</span></button>
+          <button type="button" class="wb-theme-btn" :class="{ 'is-active': store.state.theme === 'auto' }" :aria-pressed="store.state.theme === 'auto'" data-testid="wb-theme-auto" @click="store.setTheme('auto')"><MonitorCog :size="13" /><span>自动</span></button>
         </div>
       </header>
 
-      <div class="wb-local-note">
-        <span class="wb-local-dot" aria-hidden="true" />
-        <div>
-          <strong>纯本地安全模式</strong>
-          <p>编辑、请销假、上传与截图均在本机闭环，不连接学校线上接口。</p>
-        </div>
-      </div>
-
       <nav class="wb-tabs" aria-label="侧边栏功能">
         <button type="button" class="wb-tab" :class="{ 'is-active': activeTab === 'devices' }" :aria-pressed="activeTab === 'devices'" data-testid="wb-tab-devices" @click="activeTab = 'devices'">
-          <AppIcon name="monitor" :size="15" /><span>机型</span>
+          <Monitor :size="15" /><span>机型</span>
         </button>
         <button type="button" class="wb-tab" :class="{ 'is-active': activeTab === 'content' }" :aria-pressed="activeTab === 'content'" data-testid="wb-tab-content" @click="activeTab = 'content'">
-          <AppIcon name="pencil" :size="15" /><span>内容编辑</span>
+          <Pencil :size="15" /><span>内容编辑</span>
         </button>
         <button type="button" class="wb-tab" :class="{ 'is-active': activeTab === 'export' }" :aria-pressed="activeTab === 'export'" data-testid="wb-tab-export" @click="activeTab = 'export'">
-          <AppIcon name="download" :size="15" /><span>截图导出</span>
+          <Download :size="15" /><span>截图导出</span>
         </button>
       </nav>
 
@@ -239,7 +235,7 @@ function syncDraftFromStore(): void {
               </span>
               <span class="preset-dims">{{ preset.width }}×{{ preset.height }}</span>
               <span v-if="preview.activeId.value === preset.id" class="preset-check" aria-hidden="true">
-                <AppIcon name="check" :size="13" />
+                <Check :size="13" />
               </span>
             </button>
           </div>
@@ -293,7 +289,7 @@ function syncDraftFromStore(): void {
         </div>
         <p v-if="customIssue" class="custom-issue" role="alert">{{ customIssue }}</p>
         <button type="button" class="btn btn-primary btn-block custom-apply" data-testid="apply-custom" :disabled="Boolean(customIssue)" @click="commitCustom">
-          <AppIcon name="monitor" :size="16" />
+          <Monitor :size="16" />
           应用自定义视口
         </button>
         <p class="custom-hint">宽 {{ CUSTOM_WIDTH_MIN }}–{{ CUSTOM_WIDTH_MAX }}，高 {{ CUSTOM_HEIGHT_MIN }}–{{ CUSTOM_HEIGHT_MAX }}，合法整数即时生效。</p>
@@ -315,16 +311,7 @@ function syncDraftFromStore(): void {
     </aside>
 
     <main class="wb-main">
-      <header class="wb-topbar">
-        <div class="wb-metrics">
-          <span class="wb-chip wb-chip--muted">{{ preview.currentLabel.value }}</span>
-          <span class="wb-chip" data-testid="current-size">{{ preview.deviceWidth.value }} × {{ preview.deviceHeight.value }} px</span>
-          <span class="wb-chip wb-chip--muted">缩放 {{ zoomPercent }}%</span>
-        </div>
-      </header>
-
       <section ref="stageRef" class="wb-stage" aria-label="设备预览舞台">
-        <div class="wb-stage-grid" aria-hidden="true" />
         <div class="device-scale" :style="scaleWrapperStyle">
           <div class="device-frame" :style="frameStyle" data-testid="device-frame">
             <div
@@ -336,8 +323,8 @@ function syncDraftFromStore(): void {
             </div>
           </div>
         </div>
-        <p class="wb-stage-caption">
-          <span>手机视图 · {{ preview.currentLabel.value }} · {{ preview.deviceWidth.value }} × {{ preview.deviceHeight.value }}</span>
+        <p class="wb-stage-caption" data-testid="current-size">
+          {{ preview.currentLabel.value }} · {{ preview.deviceWidth.value }} × {{ preview.deviceHeight.value }} px · {{ zoomPercent }}%
         </p>
       </section>
     </main>

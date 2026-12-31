@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
-import AppIcon from '../ui/AppIcon.vue'
+import { Check, Clock, Image, Plus, Trash2 } from 'lucide-vue-next'
 import BaseModal from '../ui/BaseModal.vue'
 import DateTimePicker from '../ui/DateTimePicker.vue'
 import { useLeaveStore } from '../../stores/leave'
@@ -325,7 +325,7 @@ async function save(): Promise<void> {
           </div>
         </div>
         <div class="duration-preview" :class="{ 'is-empty': !durationPreview }" aria-live="polite">
-          <AppIcon name="clock" :size="14" />
+          <Clock :size="14" />
           <span v-if="durationPreview">请假时长：<strong>{{ durationPreview }}</strong>（随起止时间自动计算）</span>
           <span v-else>截止时间需晚于开始时间，保存时会校验。</span>
         </div>
@@ -406,7 +406,7 @@ async function save(): Promise<void> {
           <div class="form-field evidence-preview-note">
             <span class="form-label">相关证明图片</span>
             <p v-if="store.state.evidenceByKey[form.id]" class="linked-evidence">
-              <AppIcon name="image" :size="14" />已关联图片（{{ store.state.evidenceByKey[form.id].width }}×{{ store.state.evidenceByKey[form.id].height }}），可在详情中预览
+              <Image :size="14" />已关联图片（{{ store.state.evidenceByKey[form.id].width }}×{{ store.state.evidenceByKey[form.id].height }}），可在详情中预览
             </p>
             <p v-else class="field-helper">本条记录没有保留原始图片；如需上传或替换证明，请在请假申请页操作后提交生成。</p>
           </div>
@@ -461,7 +461,7 @@ async function save(): Promise<void> {
         <div class="section-head">
           <h3 class="section-title">审批人列表</h3>
           <button type="button" class="btn btn-soft btn-xs" data-testid="add-approver-step" @click="addApprover">
-            <AppIcon name="plus" :size="13" />添加审批人
+            <Plus :size="13" />添加审批人
           </button>
         </div>
         <p v-if="errors.approvers" class="field-error approvers-error" role="alert">{{ errors.approvers }}</p>
@@ -490,7 +490,7 @@ async function save(): Promise<void> {
               :data-testid="`remove-approver-${index}`"
               @click="removeApprover(index)"
             >
-              <AppIcon name="trash" :size="15" />
+              <Trash2 :size="15" />
             </button>
           </div>
           <input
@@ -509,7 +509,7 @@ async function save(): Promise<void> {
     <template #footer>
       <button type="button" class="btn btn-ghost" data-testid="record-cancel" @click="emit('close')">取消</button>
       <button type="button" class="btn btn-primary" data-testid="record-save" @click="save">
-        <AppIcon name="check" :size="15" />{{ isNew ? '新增记录' : '保存修改' }}
+        <Check :size="15" />{{ isNew ? '新增记录' : '保存修改' }}
       </button>
     </template>
   </BaseModal>
@@ -528,7 +528,7 @@ async function save(): Promise<void> {
   gap: 11px;
   padding: 13px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 .section-title {
@@ -591,7 +591,7 @@ async function save(): Promise<void> {
   background: var(--warning-soft);
   color: var(--warning);
 }
-.duration-preview :deep(.app-icon) {
+.duration-preview > svg {
   flex: none;
 }
 .linked-evidence {
@@ -603,7 +603,7 @@ async function save(): Promise<void> {
   font-size: 12px;
   line-height: 1.55;
 }
-.linked-evidence :deep(.app-icon) {
+.linked-evidence > svg {
   flex: none;
   margin-top: 2px;
 }
@@ -661,13 +661,13 @@ async function save(): Promise<void> {
 .approver-main .text-input {
   min-height: 38px;
   padding: 7px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
 }
 .approver-comment {
   min-height: 38px !important;
   padding: 7px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   font-size: 12.5px;
   background: var(--surface-2);
 }
@@ -696,7 +696,7 @@ async function save(): Promise<void> {
   height: 36px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--text-muted);
   cursor: pointer;
