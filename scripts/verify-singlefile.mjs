@@ -38,7 +38,7 @@ try {
   await page.reload()
   await page.locator('[data-testid="records-page"]').waitFor()
   const hash = new URL(page.url()).hash
-  if (title !== '请假' || hash !== '#/records' || cards !== 6) {
+  if (title !== 'HENAU LeaveSystem' || hash !== '#/records' || cards !== 4) {
     throw new Error(`断言失败：title=${title} hash=${hash} cards=${cards}`)
   }
   if (errors.length > 0) throw new Error(`控制台报错：${errors.join(' | ')}`)

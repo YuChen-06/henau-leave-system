@@ -29,9 +29,8 @@ const CONTRAST_TARGETS: Record<PageId, string[]> = {
   ],
   records: [
     '.app-classic-nav .layui-this > a',
-    '[data-testid="record-card"] .card-line',
-    '.layui-laypage-count',
-    '.layui-laypage-num em',
+    '[data-testid="record-card"] .layui-card-body p',
+    '.record-number',
   ],
   account: [
     '.app-classic-nav .layui-this > a',

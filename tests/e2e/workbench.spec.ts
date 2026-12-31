@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
-import { assertNoHorizontalOverflow, onlyInternalText, openSidebarGroup, trackErrors } from './helpers'
+import { expect, test, type Page } from '@playwright/test'
+import { assertNoHorizontalOverflow, openSidebarGroup, trackErrors } from './helpers'
 
 const PRESETS = [
   { id: 'iphone-se', width: 375, height: 667 },
@@ -59,6 +59,11 @@ function imageSize(format: 'png' | 'jpeg' | 'webp', buffer: Buffer): { width: nu
   return webpSize(buffer)
 }
 
+async function openAdvanced(page: Page): Promise<void> {
+  await page.locator('[data-testid="wb-tab-content"]').click()
+  await openSidebarGroup(page, '高级选项')
+}
+
 test('8 组机型预设、自定义宽高与窄屏自动无壳逐一切换无溢出', async ({ page }) => {
   const errors = trackErrors(page)
   await page.setViewportSize({ width: 1360, height: 960 })
@@ -104,64 +109,68 @@ test('8 组机型预设、自定义宽高与窄屏自动无壳逐一切换无溢
   expect(errors).toEqual([])
 })
 
-test('侧栏编辑全部关键信息并持久化，预览内不出现本地字样，主题可切换', async ({ page }) => {
+test('极简侧栏：品牌与高级选项、姓名联动首字头像、账户字段瘦身与备份重置', async ({ page }) => {
   const errors = trackErrors(page)
   await page.setViewportSize({ width: 1360, height: 960 })
   await page.goto('/apply')
+  await expect(page).toHaveTitle('HENAU LeaveSystem')
+  await expect(page.locator('.wb-title')).toHaveText('HENAU LeaveSystem')
+  await expect(page.locator('.wb-eyebrow')).toHaveText('v1.2.1')
+  await expect(page.locator('.wb-foot')).toHaveCount(0)
+
   await page.locator('[data-testid="wb-tab-content"]').click()
   await expect(page.locator('[data-testid="wb-content-panel"]')).toBeVisible()
+  await expect(page.locator('[data-testid="wb-avatar-initials"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid="wb-account-wechat"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid="wb-draft-reason"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid="wb-add-record"]')).toHaveCount(0)
+  const advanced = page.locator('[data-testid="wb-advanced"]')
+  await expect(advanced).not.toHaveAttribute('open', '')
+  await expect(advanced.locator('[data-testid="wb-download-backup"]')).toBeHidden()
 
   await page.locator('[data-testid="wb-account-name"]').fill('李同学')
   await expect(page.locator('#stu_name')).toHaveValue('李同学')
-  await openSidebarGroup(page, '横幅与提示文案')
-  await page.locator('[data-testid="wb-apply-notice"]').fill('这是测试提示横幅。')
-  await expect(page.locator('.app-viewport .layui-quote-nm')).toHaveText('这是测试提示横幅。')
-  await openSidebarGroup(page, '当前申请草稿')
-  await page.locator('[data-testid="wb-draft-reason"]').fill('家里有事需要请假一天。')
-  await expect(page.locator('#leave_comment')).toHaveValue('家里有事需要请假一天。')
+  await expect(page.locator('.nav-avatar')).toContainText('李')
+  const avatarColor = page.locator('.nav-avatar')
+  const avatarColorBefore = await avatarColor.evaluate((el) => getComputedStyle(el).backgroundColor)
+  await page.locator('[data-testid="wb-avatar-hue"]').fill('200')
+  await expect.poll(() => avatarColor.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(avatarColorBefore)
+  await expect(page.locator('#stu_name')).toHaveValue('李同学')
 
-  await page.locator('[data-testid="wb-theme-light"]').click()
-  await expect(page.locator('[data-testid="wb-theme-light"]')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.app-main')).toHaveCSS('background-color', 'rgb(252, 252, 252)')
-  await expect(page.locator('.app-viewport .app-classic-nav')).toHaveCSS('background-color', 'rgb(240, 240, 240)')
-  await page.locator('[data-testid="wb-theme-dark"]').click()
-  await expect(page.locator('[data-testid="wb-theme-dark"]')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.app-main')).toHaveCSS('background-color', 'rgb(25, 25, 25)')
-  await expect(page.locator('.app-viewport .app-classic-nav')).toHaveCSS('background-color', 'rgb(48, 48, 48)')
-  await expect(page.locator('[data-testid="wb-theme-auto"]')).toBeVisible()
-
+  // 侧栏头像上传、压缩、持久化与恢复首字头像。
+  await page.locator('[data-testid="wb-avatar-file"]').setInputFiles('tests/e2e/fixtures/proof.png')
+  await expect(page.locator('.toast-region--workbench')).toContainText('头像已更新')
+  await expect(page.locator('.nav-avatar')).toHaveCSS('background-image', /data:image\/(?:webp|png|jpeg);base64,/)
+  await expect(page.locator('[data-testid="app-viewport"] .toast-item')).toHaveCount(0)
+  await page.locator('[data-testid="wb-avatar-file"]').setInputFiles({
+    name: 'not-allowed.svg',
+    mimeType: 'image/svg+xml',
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+  })
+  await expect(page.locator('[data-testid="wb-avatar-error"]')).toContainText('JPG、PNG 或 WebP')
   await page.reload()
   await page.locator('[data-testid="wb-tab-content"]').click()
-  await openSidebarGroup(page, '横幅与提示文案')
-  await openSidebarGroup(page, '当前申请草稿')
-  await expect(page.locator('#stu_name')).toHaveValue('李同学')
-  await expect(page.locator('.app-viewport .layui-quote-nm')).toHaveText('这是测试提示横幅。')
-  await expect(page.locator('#leave_comment')).toHaveValue('家里有事需要请假一天。')
+  await expect(page.locator('.nav-avatar')).toHaveCSS('background-image', /data:image\/(?:webp|png|jpeg);base64,/)
+  await page.locator('[data-testid="wb-avatar-reset"]').click()
+  await expect(page.locator('.nav-avatar')).toHaveCSS('background-image', 'none')
+  await expect(page.locator('.nav-avatar')).toContainText('李')
 
-  await page.goto('/records')
-  await expect(page.locator('.app-viewport .layui-quote-nm')).toHaveCount(0)
-  let text = (await page.locator('.app-viewport').innerText()).trim()
-  expect(onlyInternalText(text)).toBe(true)
-  await expect(page.locator('.records-classic')).not.toContainText(/本地|演示|模拟/)
+  await openSidebarGroup(page, '高级选项')
+  const downloadPromise = page.waitForEvent('download')
+  await page.locator('[data-testid="wb-download-backup"]').click()
+  const backup = JSON.parse(await readFile(await (await downloadPromise).path() as string, 'utf8')) as {
+    account: { displayName: string; wechatId?: string }
+    avatar: { initials?: string; hue: number }
+  }
+  expect(backup.account.displayName).toBe('李同学')
+  expect(backup.account.wechatId).toBeUndefined()
+  expect(backup.avatar.initials).toBeUndefined()
 
-  await page.goto('/account')
-  await expect(page.locator('[data-testid="account-name-value"]')).toHaveText('李同学')
-  await expect(page.locator('.account-classic .releave_div')).toHaveText('LeaveSystem v1.2.1')
-  text = (await page.locator('.app-viewport').innerText()).trim()
-  expect(onlyInternalText(text)).toBe(true)
-
-  await page.goto('/bind')
-  await expect(page.locator('[data-testid="bind-name"]')).toHaveValue('李同学')
-  await expect(page.locator('.bind-classic .releave_div')).toHaveText('LeaveSystem v1.2.1')
-  text = (await page.locator('.app-viewport').innerText()).trim()
-  expect(onlyInternalText(text)).toBe(true)
-
-  await page.locator('[data-testid="open-local-data"]').click()
-  await expect(page.locator('[data-testid="export-json"]')).toHaveValue(/"theme": "dark"/)
-  await page.locator('[data-testid="request-reset"]').click()
-  await page.getByRole('button', { name: '清空并恢复' }).click()
-  await page.goto('/apply')
+  await page.locator('[data-testid="wb-reset-data"]').click()
+  await page.getByRole('button', { name: '恢复默认', exact: true }).click()
+  await expect(page.locator('.toast-region--workbench')).toContainText('已恢复默认数据')
   await expect(page.locator('#stu_name')).toHaveValue('陈同学')
+  await expect(page.locator('.nav-avatar')).toContainText('陈')
   expect(errors).toEqual([])
 })
 
@@ -213,18 +222,18 @@ test('日期弹层整十分钟与原版结构、证明上传校验、删除重�
   expect(errors).toEqual([])
 })
 
-test('纯净视口/整页 × 1×/2×/3× × PNG/JPEG/WebP 全矩阵导出，尺寸与文件头正确', async ({ page }) => {
-  test.setTimeout(240_000)
+test('极简截图导出：默认整页 2×，三格式可用，倍率收拢到高级选项', async ({ page }) => {
+  test.setTimeout(180_000)
   const errors = trackErrors(page)
   await page.setViewportSize({ width: 1360, height: 960 })
   await page.goto('/apply')
   await page.locator('[data-testid="wb-tab-export"]').click()
   await expect(page.locator('[data-testid="wb-export-panel"]')).toBeVisible()
-
-  await page.locator('[data-testid="wb-export-mode-viewport"]').click()
-  await page.locator('[data-testid="wb-export-ratio"]').selectOption('1')
-  await expect(page.locator('[data-testid="wb-export-output-size"]').first()).toHaveText('390 × 844 px')
-  await expect(page.locator('[data-testid="wb-export-result"]')).toBeHidden()
+  await expect(page.locator('[data-testid="wb-export-mode-viewport"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid="wb-export-mode-full"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid="wb-export-ratio"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid="wb-export-format"] option')).toHaveText(['PNG', 'JPEG', 'WebP'])
+  await expect(page.locator('[data-testid="wb-export-panel"]')).toContainText('2×')
 
   const formats = [
     { value: 'png', ext: 'png', header: '89504e47' },
@@ -233,58 +242,32 @@ test('纯净视口/整页 × 1×/2×/3× × PNG/JPEG/WebP 全矩阵导出，尺�
   ] as const
   for (const item of formats) {
     await page.locator('[data-testid="wb-export-format"]').selectOption(item.value)
-    for (const mode of ['viewport', 'full'] as const) {
-      await page.locator(`[data-testid="wb-export-mode-${mode}"]`).click()
-      for (const ratio of [1, 2, 3] as const) {
-        await page.locator('[data-testid="wb-export-ratio"]').selectOption(String(ratio))
-        const width = 390 * ratio
-        const height = 844 * ratio
-        await expect(page.locator('[data-testid="wb-export-output-size"]').first()).toHaveText(
-          mode === 'viewport' ? `${width} × ${height} px` : `${width} × ≥${height} px`,
-        )
-        const downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
-        await page.locator('[data-testid="wb-export-download"]').click()
-        const download = await downloadPromise
-        expect(download.suggestedFilename()).toMatch(
-          new RegExp(`^henau-leave-apply-${mode === 'viewport' ? 'view' : 'full'}-390x\\d+@${ratio}x-\\d{8}-\\d{6}\\.${item.ext}$`),
-        )
-        const buffer = await readFile(await download.path() as string)
-        expect(buffer.subarray(0, item.header.length / 2).toString('hex')).toBe(item.header)
-        const size = imageSize(item.value, buffer)
-        expect(size.width, `${item.value}/${mode}@${ratio}x width`).toBe(width)
-        if (mode === 'viewport') expect(size.height, `${item.value}@${ratio}x height`).toBe(height)
-        else expect(size.height, `${item.value} full@${ratio}x height`).toBeGreaterThanOrEqual(height)
-        await expect(page.locator('[data-testid="wb-export-result"] img')).toBeVisible()
-      }
-    }
+    const downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
+    await page.locator('[data-testid="wb-export-download"]').click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(
+      new RegExp(`^henau-leave-apply-390x\\d+@2x-\\d{8}-\\d{6}\\.${item.ext}$`),
+    )
+    const buffer = await readFile(await download.path() as string)
+    expect(buffer.subarray(0, item.header.length / 2).toString('hex')).toBe(item.header)
+    const size = imageSize(item.value, buffer)
+    expect(size.width, `${item.value} default 2x width`).toBe(780)
+    expect(size.height, `${item.value} full-page height`).toBeGreaterThanOrEqual(1688)
+    await expect(page.locator('[data-testid="wb-export-result"] img')).toBeVisible()
   }
-  expect(errors).toEqual([])
-})
 
-test('批假人姓名与天数说明编辑后实时同步到请假页并在刷新后保留', async ({ page }) => {
-  const errors = trackErrors(page)
-  await page.setViewportSize({ width: 1360, height: 960 })
-  await page.goto('/apply')
-  await page.locator('[data-testid="wb-tab-content"]').click()
-  await openSidebarGroup(page, '请假类型、批假人与续假条目')
-  await page.locator('[data-testid="approver-name-0"]').fill('赵老师')
-  await page.locator('[data-testid="approver-scope-0"]').fill('1至3天')
-  await expect(page.locator('[data-testid="approver"]')).toHaveValue('赵老师 (1至3天)')
-  await page.locator('[data-testid="add-approver"]').click()
-  await page.locator('[data-testid="approver-name-2"]').fill('周老师')
-  await page.locator('[data-testid="approver-scope-2"]').fill('3天以上')
-
-  await page.reload()
-  await page.locator('[data-testid="wb-tab-content"]').click()
-  await openSidebarGroup(page, '请假类型、批假人与续假条目')
-  await expect(page.locator('[data-testid="approver-name-0"]')).toHaveValue('赵老师')
-  await expect(page.locator('[data-testid="approver-scope-0"]')).toHaveValue('1至3天')
-  await expect(page.locator('[data-testid="approver-name-2"]')).toHaveValue('周老师')
-  await expect(page.locator('[data-testid="approver-scope-2"]')).toHaveValue('3天以上')
-  await expect(page.locator('[data-testid="approver"]')).toHaveValue('赵老师 (1至3天)')
-  await page.locator('[data-testid="approver"]').click()
-  await expect(page.locator('[data-testid="approver-option-0"]')).toHaveText('赵老师 (1至3天)')
-  await expect(page.locator('[data-testid="approver-option-1"]')).toHaveText('王老师 (7天以上)')
-  await expect(page.locator('[data-testid="approver-option-2"]')).toHaveText('周老师 (3天以上)')
+  // 高级选项中可切 1× / 3×；导出面板不暴露倍率控件。
+  await openAdvanced(page)
+  await page.locator('[data-testid="wb-export-ratio-advanced"]').selectOption('3')
+  await page.locator('[data-testid="wb-tab-export"]').click()
+  await expect(page.locator('[data-testid="wb-export-panel"]')).toContainText('3×')
+  await page.locator('[data-testid="wb-export-format"]').selectOption('png')
+  const downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
+  await page.locator('[data-testid="wb-export-download"]').click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/^henau-leave-apply-390x\d+@3x-\d{8}-\d{6}\.png$/)
+  const size = pngSize(await readFile(await download.path() as string))
+  expect(size.width).toBe(1170)
+  expect(size.height).toBeGreaterThanOrEqual(2532)
   expect(errors).toEqual([])
 })
