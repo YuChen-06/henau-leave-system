@@ -256,6 +256,31 @@ describe('state 默认值、导入导出与校验', () => {
       height: 1,
     }
     expect(validateState(polluted).ok).toBe(false)
+
+    for (const previewDataUrl of [
+      'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+      'data:image/png;base64,AAAA"><script>alert(1)</script>',
+    ]) {
+      const unsafeImage: LeaveState = JSON.parse(JSON.stringify(state))
+      unsafeImage.evidenceByKey.rec = {
+        id: 'evidence-1',
+        name: 'proof.png',
+        mime: 'image/png',
+        size: 10,
+        uploadedAt: '2027-01-05 09:00',
+        previewDataUrl,
+        width: 1,
+        height: 1,
+      }
+      expect(validateState(unsafeImage).ok).toBe(false)
+    }
+  })
+
+  it('旧备份中的多余 editMode 字段不会进入重建后的状态', () => {
+    const legacy = { ...JSON.parse(JSON.stringify(state)), editMode: true }
+    const result = validateState(legacy)
+    expect(result.ok).toBe(true)
+    if (result.ok) expect('editMode' in result.state).toBe(false)
   })
 
   it('备份导出不包含原始图片 Blob，仅保留可读元数据', () => {
@@ -265,5 +290,37 @@ describe('state 默认值、导入导出与校验', () => {
     expect(parsed.schemaVersion).toBe(1)
     expect(JSON.stringify(parsed)).toBe(JSON.stringify(JSON.parse(JSON.stringify(state))))
     expect(MAX_IMPORT_BYTES).toBe(2 * 1024 * 1024)
+  })
+})
+
+describe('本地上传头像校验', () => {
+  it('接受压缩后的 png/jpeg/webp data URL，并随备份往返', () => {
+    for (const dataUrl of [
+      'data:image/png;base64,iVBORw0KGgo=',
+      'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+      'data:image/webp;base64,UklGRhIAAABXRUJQ',
+    ]) {
+      const next = JSON.parse(JSON.stringify(state)) as LeaveState
+      next.avatar = { ...next.avatar, dataUrl }
+      const result = validateState(next)
+      expect(result.ok).toBe(true)
+      if (result.ok) expect(result.state.avatar.dataUrl).toBe(dataUrl)
+      expect(serializeBackup(next)).toContain(dataUrl)
+    }
+  })
+
+  it('拒绝脚本、SVG、未知协议或过长的头像数据', () => {
+    const invalid = [
+      'javascript:alert(1)',
+      'data:text/html;base64,PHNjcmlwdD4=',
+      'data:image/svg+xml;base64,PHN2Zz4=',
+      'data:image/png;base64,not-base64!',
+      `data:image/png;base64,${'A'.repeat(200_001)}`,
+    ]
+    for (const dataUrl of invalid) {
+      const next = JSON.parse(JSON.stringify(state)) as LeaveState
+      next.avatar = { ...next.avatar, dataUrl }
+      expect(validateState(next).ok).toBe(false)
+    }
   })
 })

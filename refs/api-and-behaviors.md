@@ -205,9 +205,9 @@ report_time, report_comment
 
 ### 7.4 本地存储、备份与重置
 
-- `localStorage` 键：`henau-leave:v1:state`（`STORAGE_KEY`，`src/lib/storage.ts`）；`indexedDB` 库：`henau-leave-evidence`，store：`files`。存储状态包含 `schemaVersion`、`editMode`、`theme`、`account`、`avatar`、`registerNotice`、`recordsNotice`、`applyConfig`、`applyDraft`、`evidenceByKey`、`records`。
-- **JSON 导出**由侧栏底部“备份 / 导入 / 重置”打开“本地数据与配置”弹窗触发：`serializeBackup` 输出格式化后的完整状态 JSON（含证据缩略图 `previewDataUrl`，**不含**完整上传原图二进制；原始 Blob 留在 IndexedDB）。过旧的 `schemaVersion`、缺失/类型错误字段、未知枚举、不合法的记录编号、超过 2MB 的导入文件均拒绝并给出具体错误；校验通过后先展示摘要，由用户点击“确认覆盖导入”才调用 `store.importState(next)`，清理现有证据 blob、替换状态，由持久化监听写回 `localStorage` 并提示导入成功，不刷新整页。
-- **恢复默认数据**：弹窗内“恢复默认数据”按钮先经 `ConfirmDialog` 二次确认，再调用 `store.resetAll()`：清理全部证据 blob，状态恢复为 `createDefaultState()`（暗色、默认示例账户、默认申请草稿与配置、9 条示例记录），持久化监听写回 `localStorage`，关闭弹窗并提示“已恢复默认数据”。
+- `localStorage` 键：`henau-leave:v1:state`（`STORAGE_KEY`，`src/lib/storage.ts`）；`indexedDB` 库：`henau-leave-evidence`，store：`files`。存储状态包含 `schemaVersion`、`theme`、`account`、`avatar`、`registerNotice`、`recordsNotice`、`applyConfig`、`applyDraft`、`evidenceByKey`、`records`（旧备份中的 `editMode` 兼容字段会被忽略，不再写入新状态）。`previewDataUrl` 只接受 PNG/JPEG/WebP/GIF/BMP 的 base64 data URL。
+- **JSON 导出**由侧栏底部“备份 / 导入 / 重置”打开“本地数据与配置”弹窗触发：`serializeBackup` 输出格式化后的完整状态 JSON（含证据缩略图 `previewDataUrl`，**不含**完整上传原图二进制；原始 Blob 留在 IndexedDB）。过旧的 `schemaVersion`、缺失/类型错误字段、未知枚举、不合法的记录编号、超过 2MB 的导入文件均拒绝并给出具体错误；校验通过后先展示摘要，由用户点击“确认覆盖导入”才调用 `store.importState(next)`，替换状态并只清理“旧状态引用但新状态不再引用”的证据 blob（本机备份仍引用的 IndexedDB 原图会保留），由持久化监听写回 `localStorage` 并提示导入成功，不刷新整页。
+- **恢复默认数据**：弹窗内“恢复默认数据”按钮先经 `ConfirmDialog` 二次确认，再调用 `store.resetAll()`：替换状态为默认值后清理全部旧证据 blob，状态恢复为 `createDefaultState()`（暗色、默认示例账户、默认申请草稿与配置、9 条示例记录），持久化监听写回 `localStorage`，关闭弹窗并提示“已恢复默认数据”。
 - 主题切换（`setTheme`）写 store 与 `localStorage`；`ResolvedTheme`：`dark` 恒暗、`light` 恒亮、`auto` 按 `matchMedia('(prefers-color-scheme: dark)')` 并监听变化；`App.vue` 同步 `document.documentElement.dataset.theme`，只影响预览内样式，侧栏与弹窗由同一主题令牌驱动。
 
 ### 7.5 日期时间选择器

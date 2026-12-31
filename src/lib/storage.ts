@@ -15,14 +15,6 @@ export function saveState(state: LeaveState): string | null {
   }
 }
 
-export function clearStoredState(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // 隐私模式禁用存储时保持内存默认值即可。
-  }
-}
-
 /** 读取失败或数据损坏时回退到全新默认状态，不抛出异常。 */
 export function loadState(now: Date = new Date()): LeaveState {
   try {

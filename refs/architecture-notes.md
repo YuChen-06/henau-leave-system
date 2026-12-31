@@ -121,7 +121,6 @@ henau-leave-system/
 ```ts
 interface LeaveState {
   schemaVersion: 1
-  editMode: boolean
   theme: 'auto' | 'light' | 'dark'
   account: {
     displayName: string
