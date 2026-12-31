@@ -1,0 +1,270 @@
+/* 上游页面未内联、但由 Layui 2.5.6 结构与参考截图确定的暗色基线。
+   选择器一律以 .app-viewport 开头；桌面外壳样式只在 base.css / device-workbench.css。 */
+
+/* ── 视口与滚动容器（结构与页面配色） ── */
+.app-viewport {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #191919;
+  color: rgb(191, 191, 191);
+  font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  isolation: isolate;
+}
+.app-viewport *,
+.app-viewport *::before,
+.app-viewport *::after { box-sizing: border-box; }
+.app-viewport .app-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  background: #191919;
+  scrollbar-width: none;
+}
+.app-viewport .app-main::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* 手机预览嵌在桌面浏览器中时，Layui 的 .layui-container 媒体查询会按桌面视口宽度命中
+   （390px 的预览被算成 1170px）。容器宽度必须只由预览视口本身决定。 */
+.app-viewport .layui-container {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto;
+  padding: 0 15px !important;
+  box-sizing: border-box;
+}
+.app-viewport button,
+.app-viewport input,
+.app-viewport select,
+.app-viewport textarea { font-family: inherit; }
+.app-viewport button { box-shadow: none; outline: none; }
+.app-viewport .layui-btn:focus-visible,
+.app-viewport .layui-input:focus-visible,
+.app-viewport .layui-textarea:focus-visible,
+.app-viewport a:focus-visible,
+.app-viewport [tabindex]:focus-visible { outline: 1px solid #7bc5ae; outline-offset: -1px; }
+.app-viewport .layui-container .layui-row { margin-left: 0; margin-right: 0; }
+
+/* ── 顶部导航 60px：底部 5px 细条、头像小三角与账户下拉 ── */
+.app-viewport .classic-header { flex: none; position: relative; z-index: 50; }
+.app-viewport ul.layui-nav {
+  height: 60px;
+  padding: 0 3.8%;
+  background-color: #303030 !important;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+.app-viewport .layui-nav .layui-nav-item { line-height: 60px; height: 60px; }
+.app-viewport .layui-nav .layui-nav-item > a { display: block; height: 60px; padding: 0 17px !important; color: rgb(191, 191, 191) !important; line-height: 60px; }
+.app-viewport .layui-nav .layui-nav-item > a:hover { color: #fffafa !important; }
+.app-viewport .layui-nav .layui-nav-item.layui-this > a { color: rgb(191, 191, 191) !important; }
+.app-viewport .layui-nav .layui-nav-bar { display: none !important; }
+.app-viewport .layui-nav .layui-this::after,
+.app-viewport .layui-nav-tree .layui-nav-itemed::after {
+  position: absolute;
+  top: auto !important;
+  bottom: 0 !important;
+  left: 0;
+  width: 100%;
+  height: 5px !important;
+  background-color: #7bc5ae !important;
+  border-radius: 0;
+  content: "";
+}
+.app-viewport .layui-nav .layui-nav-item .layui-badge-dot {
+  top: 20px;
+  right: 7px;
+  margin: 0;
+  background-color: #ff5722;
+}
+.app-viewport .nav-account { position: relative; }
+.app-viewport .nav-account > a.nav-avatar-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 17px !important;
+}
+.app-viewport .layui-nav .layui-nav-img.nav-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  border-radius: 50%;
+  color: #fffafa;
+  font-size: 13px;
+  line-height: 30px;
+  text-align: center;
+  background: #445c55;
+}
+.app-viewport .layui-nav .nav-account .layui-nav-more {
+  position: static;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin: 0;
+  border: 3px dashed transparent;
+  border-top: 3px solid rgb(191, 191, 191);
+  border-bottom-color: transparent;
+  vertical-align: middle;
+  transition: transform 0.2s;
+}
+.app-viewport .layui-nav .nav-account .layui-nav-more.layui-nav-mored {
+  transform: rotate(180deg);
+  border-top-color: transparent;
+  border-bottom: 3px solid rgb(191, 191, 191);
+}
+.app-viewport .nav-account .layui-nav-child.nav-account-menu {
+  display: none;
+  position: absolute;
+  top: 60px;
+  left: auto;
+  right: 0;
+  min-width: 118px;
+  margin: 0;
+  padding: 5px 0;
+  border: 1px solid #3a3f40;
+  border-radius: 0 0 2px 2px;
+  background-color: #2d3132 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  text-align: left;
+  z-index: 80;
+}
+.app-viewport .nav-account .layui-nav-child.nav-account-menu.is-open { display: block; }
+.app-viewport .nav-account .layui-nav-child dd { padding: 0; line-height: 36px; }
+.app-viewport .nav-account .layui-nav-child dd a {
+  display: block;
+  height: 36px;
+  padding: 0 18px !important;
+  color: rgb(191, 191, 191) !important;
+  font-size: 14px;
+  line-height: 36px;
+  white-space: nowrap;
+}
+.app-viewport .nav-account .layui-nav-child dd a:hover { color: #fffafa !important; background-color: rgba(255, 255, 255, 0.05); }
+
+/* ── 请假页：原版 layui-form-pane 布局、quote 与按钮间距 ── */
+.app-viewport .apply-classic { padding-bottom: 10px !important; }
+.app-viewport .apply-classic .apply-notice {
+  margin: 0 0 10px;
+  padding: 15px;
+  border-left: 5px solid #009688 !important;
+  border-radius: 2px;
+  background-color: transparent !important;
+  color: rgb(191, 191, 191) !important;
+  font-size: 14px;
+  line-height: 22px;
+  word-break: break-word;
+}
+.app-viewport .apply-classic .leave-form { padding: 0; }
+.app-viewport .apply-classic .layui-form-item { margin-bottom: 15px; }
+.app-viewport .apply-classic .layui-form-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-viewport .apply-classic .layui-form-text .layui-form-label {
+  float: none;
+  display: block;
+  width: 100%;
+  border-right: 0;
+  border-bottom: 0;
+  text-align: left;
+}
+.app-viewport .apply-classic .layui-form-text .layui-input-block { margin-left: 0; }
+.app-viewport .apply-classic .layui-textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  padding: 8px 10px;
+  border-color: transparent;
+  border-radius: 2px;
+  line-height: 20px;
+  resize: vertical;
+}
+.app-viewport .apply-classic .layui-form-select .layui-input { cursor: pointer; }
+.app-viewport .apply-classic .layui-form-select dl {
+  top: 40px;
+  border: 1px solid #3d4344;
+  border-radius: 2px;
+  background-color: #2d3132 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+.app-viewport .apply-classic .layui-form-select dl dd { color: rgb(191, 191, 191); line-height: 36px; }
+.app-viewport .apply-classic .layui-form-select dl dd:hover { background-color: #383d3f; color: #fffafa; }
+.app-viewport .apply-classic .layui-form-select dl dd.layui-this { background-color: #3d72ee !important; color: #fffafa; }
+.app-viewport .apply-classic .layui-form-select dl dd.layui-disabled { color: #666; }
+.app-viewport .apply-classic .layui-input[readonly] { cursor: default; }
+.app-viewport .apply-classic #stu_name[readonly] { cursor: default; }
+.app-viewport .apply-classic .layui-input-block { position: static; }
+.app-viewport .apply-classic .leave-field-error {
+  margin: 4px 0 0;
+  padding: 0 0 0 110px;
+  color: #ff6b6b;
+  font-size: 12px;
+  line-height: 18px;
+}
+.app-viewport .apply-classic .layui-form-text .leave-field-error { padding-left: 0; }
+.app-viewport .apply-classic .is-invalid { box-shadow: inset 0 0 0 1px #d00000 !important; }
+.app-viewport .apply-classic .datetime-field { position: static; min-width: 0; }
+.app-viewport .apply-classic .datetime-field > input { display: block; width: 100%; cursor: pointer; text-overflow: ellipsis; }
+.app-viewport .apply-classic .datetime-field > input:disabled { cursor: not-allowed; opacity: 0.65; }
+.app-viewport .apply-classic .upload_button_box { margin: 0; }
+.app-viewport .apply-classic .leave-actions { margin: 0 0 10px; }
+.app-viewport .apply-classic .leave-actions .layui-btn {
+  display: block;
+  float: none;
+  width: 100%;
+  height: 38px;
+  margin: 0 !important;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 2px;
+  font-size: 14px;
+  line-height: 38px;
+  text-align: center;
+}
+.app-viewport .apply-classic .leave-actions .layui-btn + .layui-btn { margin-top: 10px !important; }
+.app-viewport .apply-classic .leave-actions:last-child { margin-bottom: 0; }
+.app-viewport .apply-classic #upload_button {
+  background-color: #006057 !important;
+  color: rgb(191, 191, 191) !important;
+}
+.app-viewport .apply-classic #upload_button .layui-icon { margin-right: 5px; font-size: 16px; vertical-align: -1px; }
+
+/* ── 证明上传：默认仅原版按钮，选中后只在 #progress_div 展示 ── */
+.app-viewport #progress_div { margin: 0 0 10px; padding: 0; color: rgb(191, 191, 191); font-size: 12px; line-height: 1.6; }
+.app-viewport #progress_div .proof-file { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+.app-viewport #progress_div .proof-thumb { flex: none; width: 52px; height: 52px; border: 1px solid #44494a; border-radius: 0; object-fit: cover; cursor: zoom-in; opacity: 0.9; }
+.app-viewport #progress_div .proof-file-info { flex: 1; min-width: 0; }
+.app-viewport #progress_div .proof-name { overflow: hidden; color: rgb(191, 191, 191); font-size: 12px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.app-viewport #progress_div .proof-file-meta { margin-top: 1px; color: #8e8e8e; font-size: 11px; line-height: 16px; }
+.app-viewport #progress_div .proof-actions { display: flex; align-items: center; gap: 6px; margin-top: 3px; line-height: 18px; }
+.app-viewport #progress_div .proof-link { padding: 0; border: 0; background: transparent; color: #2ea9c7; font-size: 12px; line-height: 18px; cursor: pointer; }
+.app-viewport #progress_div .proof-link:hover { color: #57c4df; }
+.app-viewport #progress_div .proof-caption { margin: 0 0 4px; font-size: 12px; line-height: 18px; }
+.app-viewport #progress_div .proof-error { margin: 0; color: #ff6b6b; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.app-viewport #progress_div .layui-progress { height: 6px; margin: 6px 0 2px; border-radius: 20px; background-color: #383d3f; }
+.app-viewport #progress_div .layui-progress-bar { height: 6px; border-radius: 20px; background-color: #009688; }
+.app-viewport #progress_div .layui-progress-text { top: -17px; color: rgb(191, 191, 191); font-size: 10px; line-height: 16px; }
+
+/* ── 桌面调试弹窗（Teleport 到 body，不进入导出视口）：保持简约深色，符合原版 layer 暗色 ── */
+.modal-backdrop { background: rgba(0, 0, 0, 0.55) !important; }
+.modal-panel { border: 1px solid #44494a !important; border-radius: 2px !important; background: rgb(34, 34, 37) !important; color: #ded8d8 !important; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55) !important; }
+.modal-head { border-bottom: 1px solid #655d5d !important; background: rgb(43, 43, 44) !important; }
+.modal-title { color: #ded8d8 !important; }
+.modal-subtitle { display: none !important; }
+.modal-close { color: #bfbfbf !important; }
+.modal-body { color: #ded8d8 !important; }
+.modal-footer { border-top: 1px solid #3a3f40 !important; background: rgb(34, 34, 37) !important; }
+html[data-theme='light'] .modal-panel { background: #fff !important; color: #333 !important; border-color: #d2d2d2 !important; }
+html[data-theme='light'] .modal-head { background: #f8f8f8 !important; border-bottom-color: #e2e2e2 !important; }
+html[data-theme='light'] .modal-title { color: #333 !important; }
+html[data-theme='light'] .modal-body { color: #333 !important; }
+html[data-theme='light'] .modal-footer { background: #fff !important; border-top-color: #e2e2e2 !important; }
