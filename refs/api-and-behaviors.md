@@ -176,3 +176,47 @@ report_time, report_comment
 | 确认框 | Layer 确认，300px | 原生 `<dialog>` 风格自建模态，聚焦管理，Escape 关闭，移动端宽度自适应 |
 | XSS 风险 | 列表用字符串拼接 HTML | 模板插值自动转义，绝不使用 `v-html` 渲染用户内容 |
 | 本地存储结构 | 无 | 见 `refs/architecture-notes.md` |
+
+## 7. 本地复刻实现对照（2026-12-31 纠偏后）
+
+### 7.1 本地模式与上游边界
+
+- 运行模式只有**纯本地**一种：源码中不存在 `fetch`/XHR/WebSocket 调用，也不代理上游接口。`refs` 中记录的上游路径只用于解释字段和行为来源；任何提交、上传、销假、撤回、主题切换、绑定都只修改浏览器本地状态并持久化。
+- **写操作全部在本地闭环**：
+  - 提交申请（`submitApplication`）：`validateApplyDraft` 全部通过后生成记录；`leaveNumber` 由 `nextLeaveNumber(records, now)` 随机生成 6 位编号（避开现存编号及抓包观测值 337297，范围 337298–999999；写满时提交报错并拒绝覆盖）；`status=0`（待批准）；时长由起止时间计算；批假人转为一条 `approved: false` 的审批步骤；草稿中的证明元数据迁移到新记录 `evidenceByKey[rec.id]` 并同步 `evidenceStatus='uploaded'` / `evidenceName` / `evidenceId`，随后清空草稿和 `evidenceByKey.apply`；保留表单默认值/类型/批假人。
+  - 立即销假（`reportRecord`）：仅 `status=3`（已批准未销假）或 `5`（逾期未销假）可操作；状态 3 → `4` 正常销假，状态 5 → `6` 逾期已销假且**必须填写说明**（空白时返回“逾期销假需要填写原因说明。”）；写入 `reportTime` 与可选 `reportComment`。其他状态返回“当前状态不能销假。”；记录不存在返回“记录不存在或已被删除。”。
+  - 撤回申请（`withdrawRecord`）：仅待批准记录可撤回，`status=0` → `1`（已撤回），返回布尔值。
+  - 上传证明：可在已批准未销假（3）/逾期未销假（5）等需要证明的卡片上重传，更新 `evidenceStatus/name/id` 与对应 blob；删除证明后同步清理 `evidenceByKey` 和 IndexedDB，不留下孤儿文件。
+- **状态标签与徽标色**（`src/lib/leave-meta.ts`，`LEAVE_STATUS_META`）：0 待批准 blue `#0080E0`；1 已撤回 green；2 已驳回 red `#D00000`；3 已批准未销假 orange `#c09020`；4 正常销假 green；5 逾期未销假 red；6 逾期已销假 red；7 已截止 red；8 已续假 green。证明状态：`none` 未上传、`required` 需要但还未上传、`uploaded` 已上传、`reviewed` 已审核。
+- **卡片按钮判定**（`src/lib/leave-meta.ts` + `RecordCard.vue`）：`canWithdrawRecord` 仅状态 0 →“撤回申请”；`canReportRecord` 状态 3/5 →“立即销假”；`canUploadRecordEvidence` 为 `evidenceStatus` 是 `none` 或 `required`（对所有记录状态开放补传）→“上传证明”；`evidenceStatus` 为 `uploaded/reviewed` 时只读预览，不显示“上传证明”。撤回、销假等操作均先经弹窗确认再改本地 store。
+
+### 7.2 表单校验（`src/lib/validation.ts`）
+
+- 申请（`validateApplyDraft`）：姓名必填且不超过 40 字符；请假类型必须存在；开始时间必填、格式有效且不早于当前时间，类型 `special=true` 时必须选择续假条目且开始时间需等于该条目的截止时间；截止时间必填、格式有效且晚于开始时间；批假人必填且存在；请假缘由必填且不超过 1000 字符。返回字段级错误并以 `.leave-field-error` 提示显示在对应控件下方（时间与下拉错误由控件内联呈现）。
+- 绑定（`BindPage.vue` 内校验）：姓名必填且不超过 30 个字符；学号必填并匹配 `^[A-Za-z0-9-]{4,24}$`；身份证号为选填，填写时只检查 `^(\d{15}|\d{17}[\dXx])$`；手机号必填并匹配 `^1[3-9]\d{9}$`。身份证号**只用于本次前端校验，不传 store、不写入 localStorage/IndexedDB**，提交成功即清空输入。
+- 绑定只更新 `account.displayName/studentNumber/phone`、按当前时间写 `bindTime`，保留专业班级/微信号/账户角色等本地示例信息，并同步当前申请草稿的姓名。
+
+### 7.3 上传证明链路（`src/lib/evidence-file.ts`、`src/lib/evidence-db.ts`、`src/components/EvidenceUploader.vue`）
+
+- 常量 `MAX_EVIDENCE_BYTES = 16 * 1024 * 1024`。允许扩展名 `jpg/jpeg/png/gif/bmp`，同时核对 MIME（含 `image/jpg`、`image/pjpeg`、`image/x-ms-bmp` 兼容别名）；既查扩展名又查 MIME，不放行 SVG/HTML/PDF 等伪装文件。
+- 错误文案（`EVIDENCE_ERROR_MESSAGES`，`evidence-file.ts`）：空文件 →“请选择需要上传的图片文件。”；格式不符 →“文件格式不支持，仅允许 JPG、JPEG、PNG、GIF、BMP 图片。”；超限 →“图片大小不能超过 16MB，请压缩或更换图片后重试。”；扩展名与 MIME 不一致 →“文件扩展名与图片类型不一致，请选择真实有效的图片文件。”。错误只在 `#progress_div` 内以原版提示样式显示，不弹现代卡片、不写“本地”。
+- 通过校验后：读取为本地 Object URL 做即时预览 → `canvas` 生成最长边 960 的 JPEG 缩略图（`previewDataUrl` 用于列表/导出/刷新后回显）；完整二进制写入 IndexedDB `henau-leave-evidence` / store `files`（key 为证据 ID）；元数据（id、name、mime、size、uploadedAt、previewDataUrl、width、height）写入 store 的 `evidenceByKey[contextKey]`（申请草稿 `apply`，记录用 `rec.id`）并持久化；`URL.createObjectURL` 在替换/删除/卸载时释放。
+- 界面：默认只有 `#upload_button`；选中并校验通过后 `#progress_div.is-open` 显示缩略图（data-testid=`evidence-thumb`）、文件名、大小（KB/MB 一位小数）、“重新上传”“删除”文本按钮；无效文件不进入 `#progress_div`，只显示 `evidence-error` 并保留先前有效证明或清空文件选择；重新选择可覆盖；删除同步清 IndexedDB 与 store 并复位 input，允许再次上传同一文件。刷新页面后缩略图从 `previewDataUrl` 立即回显。
+
+### 7.4 本地存储、备份与重置
+
+- `localStorage` 键：`henau-leave:v1:state`（`STORAGE_KEY`，`src/lib/storage.ts`）；`indexedDB` 库：`henau-leave-evidence`，store：`files`。存储状态包含 `schemaVersion`、`editMode`、`theme`、`account`、`avatar`、`registerNotice`、`recordsNotice`、`applyConfig`、`applyDraft`、`evidenceByKey`、`records`。
+- **JSON 导出**由侧栏“备份与重置”触发：去掉内部 `editMode` 后输出 `schemaVersion/theme/account/avatar/registerNotice/recordsNotice/applyConfig/applyDraft/evidenceByKey/records`，格式化的 JSON（含证据缩略图 `previewDataUrl`，**不含**完整上传原图二进制）。过旧的 `schemaVersion`、缺失/类型错误字段、未知枚举、不合法的记录编号、超过 2MB 的导入文件均拒绝并给出具体错误；导入成功后先写 `localStorage` 再尝试恢复证据文件，随即整页 `window.location.reload()` 让所有内存状态（主题、路由、DeviceWorkbench）从持久化数据重建。
+- **一键重置**：`showResetConfirm` → `resetAll()`；清理全部证据 blob、删除草案/配置/记录/账户/主题/文案改动，恢复 `buildDefaultState()`（暗色、默认示例账户、默认申请草稿、预置 9 条记录）；之后 `router.push('/apply')` 并刷新或重置 UI 状态。
+- 主题切换（`setTheme`）写 store 与 `localStorage`；`ResolvedTheme`：`dark` 恒暗、`light` 恒亮、`auto` 按 `matchMedia('(prefers-color-scheme: dark)')` 并监听变化；`App.vue` 同步 `document.documentElement.dataset.theme`，只影响预览内样式，侧栏保持深色舞台外观。
+
+### 7.5 日期时间选择器
+
+- 输入值统一为 `YYYY-MM-DD HH:mm`（24 小时制、两位月日时分、无秒）；最小粒度 10 分钟：分钟列仅 `00/10/20/30/40/50`，小时 00–23 全部列出；同一天早于当前时刻（或配置最小值）的单元格禁用；`确定` 在未选完整日期或时间无效时禁用；`取消`/点击外部/Escape 关闭且不改值。弹层无独立“此刻”自定义文案，保持原版 Laydate 的标题行、当前值与日历/时间双栏外观。
+- 提交/续假选择联动：请假类型切到 `special=true` 时自动选首条续假选项并把草稿开始时间同步为该续假条目的 `endTime`（`syncRenewalStart`），保证续假时间衔接；切回普通类型清空 `renewalId` 并恢复可用日期范围。
+
+### 7.6 分页与记录交互
+
+- 销假页每页 6 条，`totalPages = Math.max(1, Math.ceil(records.length / 6))`；页码下拉不需要，使用“上一页/页码 1..N/下一页/到第 [input] 页 确定”；当前页在跳页输入框中同步显示，输入超出范围自动夹到 `1..totalPages`；切换页码后把 `.app-main` 滚回顶部。新增/删除记录后若当前页越界自动回退。
+- 卡片 header 可点击/键盘 Enter/Space 展开折叠详情，显示开始/截止/时长/类型/缘由/证明/近期逾期/批假人与审批意见/销假时间与说明等字段；“相关证明”点击或 Enter/Space 打开页内 `BaseModal` 预览（优先 `previewDataUrl`，缺失时从 IndexedDB 读取 blob 生成 Object URL，关闭时释放）；折叠状态仅 DOM 内维护，不持久化。
+- 任何页面不请求上游；所有写操作（提交、上传、销假、撤回、绑定、主题、内容编辑）都在本地 store/IndexedDB 内完成，可离线运行。
