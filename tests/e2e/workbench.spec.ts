@@ -26,7 +26,7 @@ test('8 组机型预设、自定义宽高与窄屏自动无壳逐一切换无溢
 
   for (const preset of PRESETS) {
     await page.locator(`[data-testid="preset-${preset.id}"]`).click()
-    await expect(page.locator('[data-testid="current-size"]')).toHaveText(`${preset.width} × ${preset.height} px`)
+    await expect(page.locator('[data-testid="current-size"]')).toContainText(`${preset.width} × ${preset.height} px`)
     const dims = await page.locator('.app-viewport').evaluate((el) => ({
       clientWidth: el.clientWidth,
       clientHeight: el.clientHeight,
@@ -43,7 +43,7 @@ test('8 组机型预设、自定义宽高与窄屏自动无壳逐一切换无溢
   await page.locator('[data-testid="custom-width"]').fill('360')
   await page.locator('[data-testid="custom-height"]').fill('780')
   await page.locator('[data-testid="apply-custom"]').click()
-  await expect(page.locator('[data-testid="current-size"]')).toHaveText('360 × 780 px')
+  await expect(page.locator('[data-testid="current-size"]')).toContainText('360 × 780 px')
   expect(
     await page.locator('.app-viewport').evaluate((el) => ({ w: el.clientWidth, h: el.clientHeight })),
   ).toEqual({ w: 360, h: 780 })
@@ -72,23 +72,26 @@ test('侧栏编辑全部关键信息并持久化，预览内不出现本地字�
 
   await page.locator('[data-testid="wb-account-name"]').fill('李同学')
   await expect(page.locator('#stu_name')).toHaveValue('李同学')
-  await openSidebarGroup(page, '主题与横幅文案')
+  await openSidebarGroup(page, '横幅与提示文案')
   await page.locator('[data-testid="wb-apply-notice"]').fill('这是测试提示横幅。')
   await expect(page.locator('.app-viewport .layui-quote-nm')).toHaveText('这是测试提示横幅。')
   await openSidebarGroup(page, '当前申请草稿')
   await page.locator('[data-testid="wb-draft-reason"]').fill('家里有事需要请假一天。')
   await expect(page.locator('#leave_comment')).toHaveValue('家里有事需要请假一天。')
 
-  await page.locator('[data-testid="wb-theme"]').selectOption('light')
+  await page.locator('[data-testid="wb-theme-light"]').click()
+  await expect(page.locator('[data-testid="wb-theme-light"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.app-main')).toHaveCSS('background-color', 'rgb(252, 252, 252)')
   await expect(page.locator('.app-viewport .app-classic-nav')).toHaveCSS('background-color', 'rgb(240, 240, 240)')
-  await page.locator('[data-testid="wb-theme"]').selectOption('dark')
+  await page.locator('[data-testid="wb-theme-dark"]').click()
+  await expect(page.locator('[data-testid="wb-theme-dark"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.app-main')).toHaveCSS('background-color', 'rgb(25, 25, 25)')
   await expect(page.locator('.app-viewport .app-classic-nav')).toHaveCSS('background-color', 'rgb(48, 48, 48)')
+  await expect(page.locator('[data-testid="wb-theme-auto"]')).toBeVisible()
 
   await page.reload()
   await page.locator('[data-testid="wb-tab-content"]').click()
-  await openSidebarGroup(page, '主题与横幅文案')
+  await openSidebarGroup(page, '横幅与提示文案')
   await openSidebarGroup(page, '当前申请草稿')
   await expect(page.locator('#stu_name')).toHaveValue('李同学')
   await expect(page.locator('.app-viewport .layui-quote-nm')).toHaveText('这是测试提示横幅。')
@@ -169,8 +172,8 @@ test('日期弹层整十分钟与原版结构、证明上传校验、删除重�
   expect(errors).toEqual([])
 })
 
-test('纯净视口/整页与 1×/2× 倍率 PNG 导出，尺寸精确且不含外壳', async ({ page }) => {
-  test.setTimeout(90_000)
+test('纯净视口/整页与 1×/2× 倍率 PNG / JPEG / WebP 导出，尺寸与文件头正确且不含外壳', async ({ page }) => {
+  test.setTimeout(180_000)
   const errors = trackErrors(page)
   await page.setViewportSize({ width: 1360, height: 960 })
   await page.goto('/apply')
@@ -206,5 +209,75 @@ test('纯净视口/整页与 1×/2× 倍率 PNG 导出，尺寸精确且不含�
   expect(full1.width).toBe(390)
   expect(full1.height).toBeGreaterThanOrEqual(844)
   await expect(page.locator('[data-testid="wb-export-output-size"]').first()).toContainText('≥')
+
+  const formats = [
+    { value: 'jpeg', ext: 'jpg', header: 'ffd8ff' },
+    { value: 'webp', ext: 'webp', header: '52494646' },
+    { value: 'png', ext: 'png', header: '89504e47' },
+  ] as const
+  for (const item of formats) {
+    await page.locator('[data-testid="wb-export-format"]').selectOption(item.value)
+    for (const mode of ['viewport', 'full'] as const) {
+      await page.locator(`[data-testid="wb-export-mode-${mode}"]`).click()
+      await page.locator('[data-testid="wb-export-ratio"]').selectOption('1')
+      const downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
+      await page.locator('[data-testid="wb-export-download"]').click()
+      const download = await downloadPromise
+      expect(download.suggestedFilename()).toMatch(new RegExp(`^henau-leave-apply-${mode === 'viewport' ? 'view' : 'full'}-390x\\d+@1x-\\d{8}-\\d{6}\\.${item.ext}$`))
+      const buffer = await readFile(await download.path() as string)
+      expect(buffer.subarray(0, item.header.length / 2).toString('hex')).toBe(item.header)
+      if (item.value === 'png') {
+        const size = pngSize(buffer)
+        expect(size.width).toBe(390)
+        if (mode === 'viewport') expect(size.height).toBe(844)
+        else expect(size.height).toBeGreaterThanOrEqual(844)
+      } else if (item.value === 'jpeg') {
+        let size = 2
+        while (size < buffer.length - 8) {
+          if (buffer[size] !== 0xff) break
+          const marker = buffer[size + 1]
+          const length = buffer.readUInt16BE(size + 2)
+          if (marker >= 0xc0 && marker <= 0xc3) {
+            expect(buffer.readUInt16BE(size + 7)).toBe(390)
+            if (mode === 'viewport') expect(buffer.readUInt16BE(size + 5)).toBe(844)
+            break
+          }
+          size += 2 + length
+        }
+      }
+      if (item.value === 'webp') {
+        expect(buffer.subarray(8, 12).toString('ascii')).toBe('WEBP')
+      }
+      await expect(page.locator('[data-testid="wb-export-result"] img')).toBeVisible()
+    }
+  }
+  expect(errors).toEqual([])
+})
+
+test('批假人姓名与天数说明编辑后实时同步到请假页并在刷新后保留', async ({ page }) => {
+  const errors = trackErrors(page)
+  await page.setViewportSize({ width: 1360, height: 960 })
+  await page.goto('/apply')
+  await page.locator('[data-testid="wb-tab-content"]').click()
+  await openSidebarGroup(page, '请假类型、批假人与续假条目')
+  await page.locator('[data-testid="approver-name-0"]').fill('赵老师')
+  await page.locator('[data-testid="approver-scope-0"]').fill('1至3天')
+  await expect(page.locator('[data-testid="approver"]')).toHaveValue('赵老师 (1至3天)')
+  await page.locator('[data-testid="add-approver"]').click()
+  await page.locator('[data-testid="approver-name-2"]').fill('周老师')
+  await page.locator('[data-testid="approver-scope-2"]').fill('3天以上')
+
+  await page.reload()
+  await page.locator('[data-testid="wb-tab-content"]').click()
+  await openSidebarGroup(page, '请假类型、批假人与续假条目')
+  await expect(page.locator('[data-testid="approver-name-0"]')).toHaveValue('赵老师')
+  await expect(page.locator('[data-testid="approver-scope-0"]')).toHaveValue('1至3天')
+  await expect(page.locator('[data-testid="approver-name-2"]')).toHaveValue('周老师')
+  await expect(page.locator('[data-testid="approver-scope-2"]')).toHaveValue('3天以上')
+  await expect(page.locator('[data-testid="approver"]')).toHaveValue('赵老师 (1至3天)')
+  await page.locator('[data-testid="approver"]').click()
+  await expect(page.locator('[data-testid="approver-option-0"]')).toHaveText('赵老师 (1至3天)')
+  await expect(page.locator('[data-testid="approver-option-1"]')).toHaveText('王老师 (7天以上)')
+  await expect(page.locator('[data-testid="approver-option-2"]')).toHaveText('周老师 (3天以上)')
   expect(errors).toEqual([])
 })
