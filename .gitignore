@@ -51,7 +51,7 @@
 *.bmp
 *.webp
 *.ico
-# 唯一允许入库的图片：E2E 上传测试用的合成 1×1 PNG（不含任何真实内容）
+# 唯一允许入库的图片：E2E 上传测试用的合成测试 PNG（160×120，不含任何真实内容）
 !tests/e2e/fixtures/proof.png
 *.zip
 *.tar
