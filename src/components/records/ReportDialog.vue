@@ -14,7 +14,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; reported: [record: LeaveRecord] }>()
 
 const store = useLeaveStore()
-const { pushToast } = useToast()
+const { pushPreviewToast } = useToast()
 const comment = ref('')
 const error = ref('')
 
@@ -52,7 +52,7 @@ function submit(): void {
     error.value = result.error
     return
   }
-  pushToast(`记录 ${record.leaveNumber} 已更新为「${targetLabel}」`, 'success')
+  pushPreviewToast(`记录 ${record.leaveNumber} 已更新为「${targetLabel}」`, 'success')
   emit('reported', record)
   emit('close')
 }

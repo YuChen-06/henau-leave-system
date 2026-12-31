@@ -431,6 +431,22 @@ body {
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(6px); }
 .toast-move { transition: transform 0.2s ease; }
 
+/* 工作台级提示：固定在桌面舞台/侧栏层，不进入 .app-viewport，也不参与截图。 */
+.toast-region--workbench {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  z-index: 1200;
+  width: min(440px, calc(100vw - 32px));
+  transform: translateX(-50%);
+}
+.toast-region--workbench .toast-item {
+  background: #24272b;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

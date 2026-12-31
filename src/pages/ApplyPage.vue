@@ -12,7 +12,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
 import EvidenceUploader from '../components/EvidenceUploader.vue'
 
 const store = useLeaveStore()
-const { pushToast } = useToast()
+const { pushPreviewToast } = useToast()
 const root = ref<HTMLElement | null>(null)
 const errors = ref<ApplyValidationErrors>({})
 const minTime = ref(minSelectableTime())
@@ -85,7 +85,7 @@ async function onSubmit(): Promise<void> {
   const result = store.submitApplication()
   if (!result.ok) {
     errors.value = result.errors
-    pushToast(`还有 ${Object.values(result.errors).filter(Boolean).length} 项需要修正，请检查标红字段。`, 'error')
+    pushPreviewToast(`还有 ${Object.values(result.errors).filter(Boolean).length} 项需要修正，请检查标红字段。`, 'error')
     await nextTick()
     const first = root.value?.querySelector<HTMLElement>('.is-invalid, [aria-invalid="true"]')
     first?.scrollIntoView({ block: 'center', behavior: 'smooth' })
@@ -94,14 +94,14 @@ async function onSubmit(): Promise<void> {
   }
   errors.value = {}
   minTime.value = minSelectableTime()
-  pushToast(`申请已提交，编号 No.${result.record.leaveNumber}（待批准）`, 'success')
+  pushPreviewToast(`申请已提交，编号 No.${result.record.leaveNumber}（待批准）`, 'success')
 }
 async function confirmReset(): Promise<void> {
   resetOpen.value = false
   errors.value = {}
   await store.resetApply()
   minTime.value = minSelectableTime()
-  pushToast('已重置请假表单', 'info')
+  pushPreviewToast('已重置请假表单', 'info')
 }
 </script>
 

@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-vue-next'
 import { useToast } from '../../composables/useToast'
-import type { ToastTone } from '../../composables/useToast'
+import type { ToastScope, ToastTone } from '../../composables/useToast'
+
+const props = withDefaults(defineProps<{ scope?: ToastScope }>(), { scope: 'workbench' })
 
 const { toasts, dismissToast } = useToast()
+const visibleToasts = computed(() => toasts.value.filter((toast) => toast.scope === props.scope))
 
 const icons: Record<ToastTone, typeof Info> = {
   success: CircleCheck,
@@ -14,11 +18,16 @@ const icons: Record<ToastTone, typeof Info> = {
 </script>
 
 <template>
-  <!-- 位于 .app-viewport 内，提示条不越出机型外壳；视觉向 Layui layer.msg 收拢。 -->
-  <div class="toast-region" aria-live="assertive">
+  <!-- preview 宿主位于 .app-viewport 内；workbench 宿主位于舞台层，二者互不串扰。 -->
+  <div
+    class="toast-region"
+    :class="`toast-region--${scope}`"
+    :data-toast-scope="scope"
+    aria-live="assertive"
+  >
     <TransitionGroup name="toast">
       <div
-        v-for="toast in toasts"
+        v-for="toast in visibleToasts"
         :key="toast.id"
         class="toast-item"
         :class="`toast-item--${toast.tone}`"

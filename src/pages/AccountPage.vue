@@ -4,7 +4,7 @@ import { useToast } from '../composables/useToast'
 import type { ThemeMode } from '../types/leave'
 
 const store = useLeaveStore()
-const { pushToast } = useToast()
+const { pushPreviewToast } = useToast()
 
 const themeOptions: Array<{ value: ThemeMode; label: string }> = [
   { value: 'auto', label: '自动' },
@@ -16,12 +16,12 @@ const themeNames: Record<ThemeMode, string> = { auto: '自动', light: '明亮',
 function chooseTheme(mode: ThemeMode): void {
   if (store.state.theme === mode) return
   store.setTheme(mode)
-  pushToast(`系统主题已切换为「${themeNames[mode]}」`, 'info')
+  pushPreviewToast(`系统主题已切换为「${themeNames[mode]}」`, 'info')
 }
 
 function togglePush(): void {
   store.state.account.pushEnabled = !store.state.account.pushEnabled
-  pushToast(`主动推送已${store.state.account.pushEnabled ? '开启' : '关闭'}`, 'info')
+  pushPreviewToast(`主动推送已${store.state.account.pushEnabled ? '开启' : '关闭'}`, 'info')
 }
 </script>
 
