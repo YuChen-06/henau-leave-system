@@ -280,6 +280,61 @@ test.describe('手机全屏模式：右上角头像打开编辑抽屉', () => {
       { width: 430, height: 932 },
     ]) {
       await openMobileDrawer(page, viewport)
+      await page.locator('[data-testid="wb-record-editor"] summary').click()
+      await expect(page.locator('[data-testid="wb-record-editor"]')).toHaveAttribute('open', '')
+      const fields = await page.evaluate(() => {
+        const panel = document.querySelector<HTMLElement>('[data-testid="mobile-editor-drawer"]')!
+        const body = panel.querySelector<HTMLElement>('.med-body')!
+        const panelRect = panel.getBoundingClientRect()
+        const visible = (el: Element): boolean => {
+          const rect = el.getBoundingClientRect()
+          return rect.width > 0 && rect.height > 0
+        }
+        const grids = Array.from(body.querySelectorAll<HTMLElement>('.wbx-grid-2')).filter(visible)
+        const overlaps: string[] = []
+        const outside: string[] = []
+        const boxes: Array<{ name: string; left: number; right: number; top: number; bottom: number }> = []
+        let contentBox = true
+        for (const grid of grids) {
+          const gridRect = grid.getBoundingClientRect()
+          const items = Array.from(grid.children).filter(visible).map((field) => ({
+            name: field.querySelector<HTMLElement>('input, select, textarea, .datetime-input')?.dataset.testid ?? field.textContent?.trim().slice(0, 12) ?? '',
+            fieldRect: field.getBoundingClientRect(),
+          }))
+          for (const item of items) {
+            boxes.push({ name: item.name, ...item.fieldRect.toJSON() })
+            const control = body.querySelector<HTMLElement>(`[data-testid="${CSS.escape(item.name)}"]`)
+            if (control) {
+              const rect = control.getBoundingClientRect()
+              if (getComputedStyle(control).boxSizing !== 'border-box') contentBox = false
+              if (rect.left < gridRect.left - 0.5 || rect.right > gridRect.right + 0.5 || rect.right > panelRect.right + 0.5 || rect.left < panelRect.left - 0.5) {
+                outside.push(`${item.name}:${rect.left.toFixed(1)}-${rect.right.toFixed(1)}`)
+              }
+            }
+          }
+        }
+        for (let i = 0; i < boxes.length; i += 1) {
+          for (let j = i + 1; j < boxes.length; j += 1) {
+            const a = boxes[i]
+            const b = boxes[j]
+            if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) {
+              overlaps.push(`${a.name}×${b.name}`)
+            }
+          }
+        }
+        return {
+          overlaps,
+          outside,
+          contentBox,
+          columns: [...new Set(grids.map((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length))],
+          checked: boxes.length,
+        }
+      })
+      expect(fields.overlaps, `${viewport.width}px 字段重叠`).toEqual([])
+      expect(fields.outside, `${viewport.width}px 控件超出网格/抽屉`).toEqual([])
+      expect(fields.contentBox, `${viewport.width}px 控件应为 border-box`).toBe(true)
+      expect(fields.checked, `${viewport.width}px 应检查到字段`).toBeGreaterThan(10)
+      expect(fields.columns, `${viewport.width}px 网格列数`).toEqual([viewport.width === 320 ? 1 : 2])
       const metrics = await page.evaluate(() => {
         const panel = document.querySelector<HTMLElement>('[data-testid="mobile-editor-drawer"]')
         const body = panel?.querySelector<HTMLElement>('.med-body')
@@ -354,6 +409,30 @@ test.describe('手机全屏模式：右上角头像打开编辑抽屉', () => {
     expect(errors).toEqual([])
   })
 
+  test('销假红点默认隐藏，抽屉高级选项开启后跨刷新保留并可再次关闭', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openMobileDrawer(page, { width: 390, height: 844 })
+    await expect(page.locator('[data-testid="nav-records-dot"]')).toHaveCount(0)
+    await page.locator('[data-testid="wb-advanced"] summary').click()
+    const toggle = page.locator('[data-testid="wb-show-records-dot-advanced"]')
+    await expect(toggle).not.toBeChecked()
+    await toggle.check()
+    await expect(page.locator('[data-testid="nav-records-dot"]')).toHaveCount(1)
+    await page.locator('[data-testid="mobile-editor-close"]').click()
+    await expect(page.locator('[data-testid="nav-records-dot"]')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('[data-testid="nav-records-dot"]')).toBeVisible()
+    await page.locator('[data-testid="header-profile"]').click()
+    await page.locator('[data-testid="wb-advanced"] summary').click()
+    await expect(page.locator('[data-testid="wb-show-records-dot-advanced"]')).toBeChecked()
+    await page.locator('[data-testid="wb-show-records-dot-advanced"]').uncheck()
+    await expect(page.locator('[data-testid="nav-records-dot"]')).toHaveCount(0)
+    await page.locator('[data-testid="mobile-editor-close"]').click()
+    await page.reload()
+    await expect(page.locator('[data-testid="nav-records-dot"]')).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
   test('支持 Web Share Level 2 的移动浏览器：调用 navigator.share 发送当前截图文件并提示系统保存', async ({ page }) => {
     const errors = trackErrors(page)
     await page.addInitScript(() => {
@@ -384,6 +463,52 @@ test.describe('手机全屏模式：右上角头像打开编辑抽屉', () => {
     expect(shared[0].name).toMatch(/^henau-leave-apply-390x844@2x-.*\.png$/)
     expect(shared[0].type).toBe('image/png')
     expect(shared[0].size).toBeGreaterThan(10_000)
+    expect(errors).toEqual([])
+  })
+})
+
+test.describe('默认示例数据与销假红点偏好', () => {
+  test('默认审批意见统一、脱敏班级与红点开关在侧栏持久化', async ({ page }) => {
+    const errors = trackErrors(page)
+    await page.setViewportSize({ width: 1360, height: 960 })
+    await page.goto('/apply')
+    await expect(page.locator('[data-testid="nav-records-dot"]')).toHaveCount(0)
+    await page.locator('[data-testid="wb-record-editor"] summary').click()
+    const status = page.locator('[data-testid="wb-active-status"]')
+    const comment = page.locator('[data-testid="wb-active-comment"]')
+    const approved = page.locator('[data-testid="wb-active-approved"]')
+    await expect(comment).toHaveValue('已同意')
+    await expect(approved).toBeChecked()
+
+    await status.selectOption('0')
+    await expect(comment).toHaveValue('待审批')
+    await expect(approved).not.toBeChecked()
+    await status.selectOption('8')
+    await expect(comment).toHaveValue('已同意')
+    await expect(approved).toBeChecked()
+    await status.selectOption('7')
+    await expect(comment).toHaveValue('待审批')
+    await expect(approved).not.toBeChecked()
+    await status.selectOption('5')
+    await expect(comment).toHaveValue('已同意')
+    await expect(approved).toBeChecked()
+    await comment.fill('自定义审批意见')
+    await expect(comment).toHaveValue('自定义审批意见')
+    await status.selectOption('4')
+    await expect(comment).toHaveValue('已同意')
+
+    await page.locator('[data-testid="wb-advanced"] summary').click()
+    const toggle = page.locator('[data-testid="wb-show-records-dot-advanced"]')
+    await expect(toggle).not.toBeChecked()
+    await toggle.check()
+    await expect(page.locator('[data-testid="nav-records-dot"]')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('[data-testid="nav-records-dot"]')).toBeVisible()
+    await page.locator('[data-testid="wb-advanced"] summary').click()
+    await expect(page.locator('[data-testid="wb-show-records-dot-advanced"]')).toBeChecked()
+    await page.goto('/records')
+    await expect(page.locator('[data-testid="app-viewport"]')).toContainText('2026级示例专业1班')
+    await expect(page.locator('[data-testid="record-detail"]').first()).toContainText('已同意')
     expect(errors).toEqual([])
   })
 })

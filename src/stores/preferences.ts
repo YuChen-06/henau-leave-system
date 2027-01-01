@@ -56,6 +56,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
   const exportFormat = ref<ExportFormat>(initialFormat)
   const exportRatio = ref(intInRange(stored.exportRatio, 2, 1, 3))
   const exportFullPage = ref(typeof stored.exportFullPage === 'boolean' ? stored.exportFullPage : false)
+  const showRecordsDot = ref(stored.showRecordsDot === true)
   const expandedRecordIds = ref<string[]>(stringsOrEmpty(stored.expandedRecordIds))
   const activeRecordId = ref(typeof stored.activeRecordId === 'string' ? stored.activeRecordId : '')
   const recordsPage = ref(intInRange(stored.recordsPage, 1, 1, 100_000))
@@ -72,6 +73,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
       exportFormat: exportFormat.value,
       exportRatio: exportRatio.value,
       exportFullPage: exportFullPage.value,
+      showRecordsDot: showRecordsDot.value,
       expandedRecordIds: expandedRecordIds.value,
       activeRecordId: activeRecordId.value,
       recordsPage: recordsPage.value,
@@ -84,7 +86,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
   if (Object.keys(stored).length === 0 && (cookieDevice || readPreferenceCookie('exportFormat'))) persist()
 
   watch(
-    [devicePresetId, customWidth, customHeight, exportFormat, exportRatio, exportFullPage, expandedRecordIds, activeRecordId, recordsPage],
+    [devicePresetId, customWidth, customHeight, exportFormat, exportRatio, exportFullPage, showRecordsDot, expandedRecordIds, activeRecordId, recordsPage],
     persist,
     { deep: true, flush: 'sync' },
   )
@@ -134,6 +136,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
       exportFormat.value = 'png'
       exportRatio.value = 2
       exportFullPage.value = false
+      showRecordsDot.value = false
       expandedRecordIds.value = []
       activeRecordId.value = ''
       recordsPage.value = 1
@@ -151,6 +154,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
     exportFormat,
     exportRatio,
     exportFullPage,
+    showRecordsDot,
     expandedRecordIds,
     activeRecordId,
     recordsPage,

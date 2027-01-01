@@ -157,6 +157,7 @@ onBeforeUnmount(() => {
   overscroll-behavior: contain;
 }
 .med-panel {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   width: min(400px, 100vw);
@@ -169,6 +170,7 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   overflow: hidden;
 }
+.med-panel, .med-panel :deep(*), .med-panel :deep(*::before), .med-panel :deep(*::after) { box-sizing: border-box; }
 .med-head {
   flex: none;
   display: flex;

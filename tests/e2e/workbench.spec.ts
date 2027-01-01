@@ -443,7 +443,7 @@ test('侧栏“当前销假记录”可编辑并复用原版整十分钟日期�
   await expect(card.locator('[data-testid="record-student-phone"]')).toHaveText('13800000000')
   await expect(card.locator('[data-testid="record-reason"]')).toHaveText('侧栏修改后的销假记录缘由')
   await expect(card.locator('[data-testid="record-approver-name"]')).toHaveText('编辑老师')
-  await expect(card.locator('[data-testid="record-approval-comment"]')).toHaveText('编辑后的审批意见')
+  await expect(card.locator('[data-testid="record-approval-comment"]')).toHaveText('已同意')
   await expect(card.locator('[data-testid="record-actions"]')).toHaveCount(0)
   expect(errors).toEqual([])
 })
