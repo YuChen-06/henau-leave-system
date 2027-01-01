@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toPng } from 'html-to-image'
 import { Check, Download, Image as ImageIcon, RefreshCw } from 'lucide-vue-next'
 import { useDevicePreview } from '../../composables/useDevicePreview'
-import { exportFullPage, exportRatio } from '../../composables/useExportRatio'
+import { usePreferencesStore } from '../../stores/preferences'
 import { useToast } from '../../composables/useToast'
+import { openImageSaveSheet } from '../../composables/useImageSaveSheet'
+import type { ExportFormat } from '../../lib/browser-preferences'
+import { dataUrlToBlob, getImageSaveStrategy, triggerBlobDownload, tryNativeImageShare } from '../../lib/save-image'
 
-type ExportFormat = 'png' | 'jpeg' | 'webp'
 interface ExportFormatOption {
   value: ExportFormat
   label: string
@@ -28,11 +30,17 @@ const FORMATS: ExportFormatOption[] = [
 ]
 const QUALITY = 0.92
 
+const props = withDefaults(defineProps<{ beforeExport?: () => void }>(), { beforeExport: undefined })
+
 const preview = useDevicePreview()
+const preferences = usePreferencesStore()
 const router = useRouter()
 const { pushToast, dismissAllToasts } = useToast()
 
-const format = ref<ExportFormat>('png')
+const format = computed<ExportFormat>({
+  get: () => preferences.exportFormat,
+  set: (value) => preferences.setExportFormat(value),
+})
 const exporting = ref(false)
 const errorMessage = ref('')
 const lastExport = ref<{
@@ -54,8 +62,8 @@ const currentPageLabel = computed(() => {
   return '页面'
 })
 const outputSize = computed(() => ({
-  width: preview.deviceWidth.value * exportRatio.value,
-  height: preview.deviceHeight.value * exportRatio.value,
+  width: preview.deviceWidth.value * preferences.exportRatio,
+  height: preview.deviceHeight.value * preferences.exportRatio,
 }))
 const selectedFormat = computed(() => FORMATS.find((item) => item.value === format.value) ?? FORMATS[0])
 
@@ -101,6 +109,8 @@ async function convertPngDataUrl(pngDataUrl: string, target: ExportFormatOption,
 async function exportCurrent(): Promise<void> {
   if (exporting.value) return
   errorMessage.value = ''
+  props.beforeExport?.()
+  await nextTick()
   const node = document.querySelector<HTMLElement>('[data-testid="app-viewport"]')
   const scroller = node?.querySelector<HTMLElement>('.app-main')
   if (!node || !scroller || !node.clientWidth) {
@@ -121,9 +131,9 @@ async function exportCurrent(): Promise<void> {
   const previousScrollTop = scroller.scrollTop
   const viewportWidth = node.clientWidth
   const viewportHeight = node.clientHeight
-  const ratio = exportRatio.value
+  const ratio = preferences.exportRatio
   const target = selectedFormat.value
-  const fullPage = exportFullPage.value
+  const fullPage = preferences.exportFullPage
   let capturedWidth = viewportWidth
   let capturedHeight = viewportHeight
   try {
@@ -157,13 +167,8 @@ async function exportCurrent(): Promise<void> {
     })
     const dataUrl = await convertPngDataUrl(pngDataUrl, target, background)
     const fileName = `henau-leave-${PAGE_NAMES[currentRouteName.value] ?? 'page'}-${capturedWidth}x${capturedHeight}@${ratio}x-${timestamp()}.${target.extension}`
-    const link = document.createElement('a')
-    link.download = fileName
-    link.href = dataUrl
-    link.rel = 'noopener'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
+    const blob = dataUrlToBlob(dataUrl)
+    const file = new File([blob], fileName, { type: target.mime })
     lastExport.value = {
       fileName,
       dataUrl,
@@ -172,6 +177,27 @@ async function exportCurrent(): Promise<void> {
       bytes: estimateBytes(dataUrl),
       format: target.value,
     }
+
+    // 桌面端直接触发下载；触屏设备优先调起系统分享面板（可“存储图像”），
+    // 不支持 Web Share Level 2 时改为真实链接 + 长按保存的图片面板，避免异步生成后的下载被移动浏览器拦截。
+    const strategy = getImageSaveStrategy(file)
+    if (strategy === 'native-share') {
+      const shared = await tryNativeImageShare(file)
+      if (shared === 'cancelled') return
+      if (shared === 'shared') {
+        pushToast('截图已就绪，请在系统面板选择保存或分享。', 'success')
+        return
+      }
+      openImageSaveSheet({ url: URL.createObjectURL(blob), fileName, mime: target.mime })
+      pushToast('截图已生成，请点击“保存图片”或长按图片保存。', 'info', 5000)
+      return
+    }
+    if (strategy === 'sheet') {
+      openImageSaveSheet({ url: URL.createObjectURL(blob), fileName, mime: target.mime })
+      pushToast('截图已生成，请点击“保存图片”或长按图片保存。', 'info', 5000)
+      return
+    }
+    triggerBlobDownload(blob, fileName)
     pushToast(`截图已导出：${fileName}`, 'success')
   } catch (error) {
     errorMessage.value = `截图导出失败：${error instanceof Error ? error.message : '浏览器不支持或图片资源加载失败'}`
@@ -222,8 +248,8 @@ function formatBytes(bytes: number): string {
       </label>
 
       <div class="wbx-export-output">
-        <span>{{ exportFullPage ? '整页长图（高度随内容）' : '当前屏幕所见' }} · {{ exportRatio }}× 倍率</span>
-        <strong data-testid="wb-export-output-size">{{ exportFullPage ? `${outputSize.width} × ≥${outputSize.height} px` : `${outputSize.width} × ${outputSize.height} px` }}</strong>
+        <span>{{ preferences.exportFullPage ? '整页长图（高度随内容）' : '当前屏幕所见' }} · {{ preferences.exportRatio }}× 倍率</span>
+        <strong data-testid="wb-export-output-size">{{ preferences.exportFullPage ? `${outputSize.width} × ≥${outputSize.height} px` : `${outputSize.width} × ${outputSize.height} px` }}</strong>
       </div>
 
       <button type="button" class="wbx-export-btn" :disabled="exporting" data-testid="wb-export-download" @click="exportCurrent">
@@ -233,7 +259,7 @@ function formatBytes(bytes: number): string {
       </button>
 
       <p v-if="errorMessage" class="wbx-export-error" role="alert">{{ errorMessage }}</p>
-      <p class="wbx-export-tip">截图在浏览器内生成并直接下载，不上传到任何服务器。默认 2× 高清；倍率与整页长图可在「内容编辑 › 高级选项」中切换。</p>
+      <p class="wbx-export-tip">截图在浏览器内生成并直接下载，不上传到任何服务器。桌面端点击后直接下载；手机端优先调起系统分享面板，不支持时展示图片保存面板，可点击「保存图片」或长按保存。默认 2× 高清，倍率与整页长图可在「内容编辑 › 高级选项」中切换。</p>
     </div>
 
     <div v-if="lastExport" class="wbx-export-result" data-testid="wb-export-result">

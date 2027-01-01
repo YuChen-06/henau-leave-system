@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { LEAVE_STATUS_META } from '../../lib/leave-meta'
 import { computeDuration, formatDateTime, parseDateTime } from '../../lib/datetime'
+import { usePreferencesStore } from '../../stores/preferences'
 import type { LeaveRecord } from '../../types/leave'
 
 const props = defineProps<{ record: LeaveRecord }>()
@@ -13,7 +14,8 @@ const emit = defineEmits<{
   report: [record: LeaveRecord]
 }>()
 
-const expanded = ref(false)
+const preferences = usePreferencesStore()
+const expanded = computed(() => preferences.isRecordExpanded(props.record.id))
 
 const status = computed(() => LEAVE_STATUS_META[props.record.status] ?? LEAVE_STATUS_META[0])
 const badgeClass = computed(() => `layui-badge layui-bg-${status.value.tone}`)
@@ -65,8 +67,9 @@ const canUpload = computed(
     (props.record.evidenceStatus === 'none' || props.record.evidenceStatus === 'required'),
 )
 function toggle(): void {
-  expanded.value = !expanded.value
-  if (expanded.value) emit('select', props.record)
+  const next = !expanded.value
+  preferences.setRecordExpanded(props.record.id, next)
+  if (next) emit('select', props.record)
 }
 function onOverdueInput(event: Event): void {
   props.record.reportComment = (event.target as HTMLTextAreaElement).value

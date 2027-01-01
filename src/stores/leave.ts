@@ -12,28 +12,36 @@ import type {
   ThemeMode,
 } from '../types/leave'
 import { createDefaultState } from '../lib/state'
-import { loadState, saveState } from '../lib/storage'
+import { loadState, removePersistedState, saveState } from '../lib/storage'
 import { formatDateTime, startOfDay, addDays, setClock, computeDuration } from '../lib/datetime'
 import { makeId, nextLeaveNumber } from '../lib/ids'
-import { deleteEvidenceBlob } from '../lib/evidence-db'
+import { clearEvidenceBlobs, deleteEvidenceBlob } from '../lib/evidence-db'
+import { usePreferencesStore } from './preferences'
 
 type SubmitResult = { ok: true; record: LeaveRecord } | { ok: false; errors: ApplyValidationErrors }
 
 export const useLeaveStore = defineStore('leave', () => {
+  const preferences = usePreferencesStore()
   const state = ref<LeaveState>(loadState())
   const storageError = ref<string | null>(null)
   const lastSavedAt = ref('')
-  /** 侧栏“当前销假记录”编辑对象；仅运行时状态，不写入备份。 */
-  const activeRecordId = ref(state.value.records[0]?.id ?? '')
+  /** 侧栏与手机预览共同选中的销假记录；运行时状态，同时同步到偏好存储。 */
+  const activeRecordId = ref(
+    state.value.records.some((item) => item.id === preferences.activeRecordId)
+      ? preferences.activeRecordId
+      : (state.value.records[0]?.id ?? ''),
+  )
+  let persistPaused = false
 
   watch(
     state,
     (value) => {
+      if (persistPaused) return
       const error = saveState(value)
       storageError.value = error
       if (!error) lastSavedAt.value = formatDateTime(new Date())
     },
-    { deep: true },
+    { deep: true, flush: 'sync' },
   )
 
   // 账户姓名与请假页姓名是同一份内容：无论在侧栏还是手机预览里修改，都实时双向同步。
@@ -103,20 +111,33 @@ export const useLeaveStore = defineStore('leave', () => {
     await Promise.allSettled(stale.map((id) => deleteEvidenceBlob(id)))
   }
 
+  /** 清空本应用的状态/偏好存储、偏好 Cookie 与全部证明原图，并恢复默认数据（不再回写默认状态）。 */
   async function resetAll(): Promise<void> {
-    const previousIds = collectEvidenceIds(state.value)
-    state.value = createDefaultState()
-    activeRecordId.value = state.value.records[0]?.id ?? ''
-    storageError.value = null
-    lastSavedAt.value = ''
-    await deleteUnreferencedBlobs(previousIds, collectEvidenceIds(state.value))
+    persistPaused = true
+    try {
+      state.value = createDefaultState()
+      storageError.value = null
+      lastSavedAt.value = ''
+      removePersistedState()
+      preferences.resetAll()
+      activeRecordId.value = state.value.records[0]?.id ?? ''
+      const results = await Promise.allSettled([clearEvidenceBlobs()])
+      if (results[0]?.status === 'rejected') {
+        storageError.value = '浏览器拒绝清理证明图片缓存，请检查隐私设置后重试。'
+      }
+    } finally {
+      persistPaused = false
+    }
   }
 
   async function importState(next: LeaveState): Promise<void> {
     // 导入本机备份时需保留备份内元数据仍引用的原图，只清理被替换且不再引用的 Blob。
     const previousIds = collectEvidenceIds(state.value)
     state.value = next
-    if (!next.records.some((item) => item.id === activeRecordId.value)) activeRecordId.value = next.records[0]?.id ?? ''
+    if (!next.records.some((item) => item.id === activeRecordId.value)) {
+      activeRecordId.value = next.records[0]?.id ?? ''
+    }
+    preferences.setActiveRecordId(activeRecordId.value)
     await deleteUnreferencedBlobs(previousIds, collectEvidenceIds(next))
   }
 
@@ -201,7 +222,9 @@ export const useLeaveStore = defineStore('leave', () => {
   }
 
   function setActiveRecord(id: string): void {
-    if (state.value.records.some((item) => item.id === id)) activeRecordId.value = id
+    if (!state.value.records.some((item) => item.id === id)) return
+    activeRecordId.value = id
+    preferences.setActiveRecordId(id)
   }
 
   function withdrawRecord(id: string): boolean {

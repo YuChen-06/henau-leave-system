@@ -6,6 +6,7 @@ import { avatarInitial } from '../lib/avatar'
 
 const store = useLeaveStore()
 const route = useRoute()
+const emit = defineEmits<{ profileClick: [] }>()
 
 const isApply = computed(() => route.path.startsWith('/apply'))
 const isRecords = computed(() => route.path.startsWith('/records'))
@@ -36,7 +37,7 @@ const avatarText = computed(() =>
         <RouterLink to="/records" data-testid="nav-records">销假<span class="layui-badge-dot"></span></RouterLink>
       </li>
       <li class="layui-nav-item float_right nav-account">
-        <a href="javascript:;" class="nav-avatar-trigger" :aria-label="`当前用户：${store.state.account.displayName}`" data-testid="header-profile" @click.prevent>
+        <a href="javascript:;" class="nav-avatar-trigger" :aria-label="`当前用户：${store.state.account.displayName}`" data-testid="header-profile" @click.prevent="emit('profileClick')">
           <span class="layui-nav-img nav-avatar" :style="avatarStyle" aria-hidden="true">{{ avatarText }}</span>
           <span class="layui-nav-more" aria-hidden="true"></span>
         </a>

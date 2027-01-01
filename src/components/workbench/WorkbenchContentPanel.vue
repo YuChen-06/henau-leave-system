@@ -7,13 +7,14 @@ import DateTimePicker from '../ui/DateTimePicker.vue'
 import { createAvatarDataUrl } from '../../lib/image'
 import { EVIDENCE_STATUS_META, EVIDENCE_STATUS_OPTIONS, LEAVE_STATUS_META, LEAVE_STATUS_OPTIONS } from '../../lib/leave-meta'
 import { useLeaveStore } from '../../stores/leave'
+import { usePreferencesStore } from '../../stores/preferences'
 import { useToast } from '../../composables/useToast'
 import { downloadStateBackup } from '../../lib/export'
 import { MAX_IMPORT_BYTES, validateState } from '../../lib/state'
 import { avatarInitial } from '../../lib/avatar'
-import { exportFullPage, exportRatio } from '../../composables/useExportRatio'
 
 const store = useLeaveStore()
+const preferences = usePreferencesStore()
 const { pushToast } = useToast()
 const avatar = computed(() => store.state.avatar)
 const activeRecord = computed(
@@ -152,12 +153,10 @@ async function confirmReset(): Promise<void> {
   backupError.value = ''
   try {
     await store.resetAll()
-    exportRatio.value = 2
-    exportFullPage.value = false
-    backupMessage.value = '已恢复默认数据。'
-    pushToast('已恢复默认数据', 'success')
+    backupMessage.value = '已恢复默认并清除本机缓存。'
+    pushToast('已恢复默认并清除本机缓存', 'success')
   } catch {
-    backupError.value = '恢复默认数据失败，请刷新页面后重试。'
+    backupError.value = '恢复默认或清除缓存失败，请刷新页面后重试。'
   }
 }
 </script>
@@ -405,7 +404,7 @@ async function confirmReset(): Promise<void> {
         </label>
         <label class="wbx-field">
           <span class="wbx-label">截图导出倍率</span>
-          <select v-model.number="exportRatio" class="wbx-select" data-testid="wb-export-ratio-advanced">
+          <select v-model.number="preferences.exportRatio" class="wbx-select" data-testid="wb-export-ratio-advanced">
             <option :value="1">1×</option>
             <option :value="2">2×</option>
             <option :value="3">3×</option>
@@ -414,8 +413,8 @@ async function confirmReset(): Promise<void> {
         <label class="wbx-field wbx-check-field">
           <span class="wbx-label">导出整页长图</span>
           <span class="wbx-check-row">
-            <input v-model="exportFullPage" type="checkbox" data-testid="wb-export-fullpage-advanced" />
-            <span>{{ exportFullPage ? '整页长图' : '当前屏幕' }}</span>
+            <input v-model="preferences.exportFullPage" type="checkbox" data-testid="wb-export-fullpage-advanced" />
+            <span>{{ preferences.exportFullPage ? '整页长图' : '当前屏幕' }}</span>
           </span>
         </label>
 
@@ -437,7 +436,7 @@ async function confirmReset(): Promise<void> {
             <Upload :size="12" />导入 JSON 备份
           </button>
           <button type="button" class="wbx-mini-btn danger" data-testid="wb-reset-data" @click="resetOpen = true">
-            <RotateCcw :size="12" />恢复默认数据
+            <RotateCcw :size="12" />恢复默认 / 清除本机缓存
           </button>
         </div>
         <p v-if="backupMessage" class="wbx-hint" role="status" data-testid="wb-backup-message">{{ backupMessage }}</p>
@@ -447,8 +446,8 @@ async function confirmReset(): Promise<void> {
 
     <ConfirmDialog
       :open="resetOpen"
-      title="恢复默认数据？"
-      message="将清空当前浏览器里的全部编辑、头像、销假示例与证明缓存，并恢复内置默认数据；此操作不可撤销。"
+      title="恢复默认并清除本机缓存？"
+      message="将清除本机保存的全部编辑、头像、草稿、批假人配置、销假记录与展开状态、证明原图、机型与导出偏好及偏好 Cookie，并恢复内置默认数据；此操作不可撤销。"
       confirm-text="恢复默认"
       cancel-text="取消"
       tone="danger"

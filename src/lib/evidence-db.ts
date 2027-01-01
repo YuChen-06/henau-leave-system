@@ -60,3 +60,7 @@ export async function getEvidenceBlob(id: string): Promise<Blob | undefined> {
 export function deleteEvidenceBlob(id: string): Promise<void> {
   return runTransaction('readwrite', (store) => store.delete(id)).then(() => undefined)
 }
+
+export function clearEvidenceBlobs(): Promise<void> {
+  return runTransaction('readwrite', (store) => store.clear()).then(() => undefined)
+}

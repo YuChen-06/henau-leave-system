@@ -1,23 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { DEVICE_PRESETS } from '../../src/lib/device-presets'
 import { assertNoHorizontalOverflow, openSidebarGroup, trackErrors } from './helpers'
 
-const PRESETS = [
-  { id: 'iphone-se', width: 375, height: 667 },
-  { id: 'iphone-13-mini', width: 375, height: 812 },
-  { id: 'iphone-390', width: 390, height: 844 },
-  { id: 'iphone-393', width: 393, height: 852 },
-  { id: 'iphone-402', width: 402, height: 874 },
-  { id: 'iphone-430', width: 430, height: 932 },
-  { id: 'iphone-16-pro-max', width: 440, height: 956 },
-  { id: 'android-360-780', width: 360, height: 780 },
-  { id: 'android-360', width: 360, height: 800 },
-  { id: 'android-384', width: 384, height: 854 },
-  { id: 'android-393-873', width: 393, height: 873 },
-  { id: 'android-390', width: 390, height: 844 },
-  { id: 'android-412', width: 412, height: 915 },
-  { id: 'android-428', width: 428, height: 926 },
-]
+const PRESETS = DEVICE_PRESETS.map(({ id, width, height }) => ({ id, width, height }))
 
 function pngSize(buffer: Buffer): { width: number; height: number } {
   expect(buffer.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
@@ -70,14 +56,26 @@ async function openAdvanced(page: Page): Promise<void> {
   await openSidebarGroup(page, '高级选项')
 }
 
-test('14 组 iOS / Android 机型预设、自定义宽高与窄屏自动无壳逐一切换无溢出', async ({ page }) => {
+test('24 组 iOS / Android 机型预设、搜索、自定义宽高与窄屏自动无壳逐一切换无溢出', async ({ page }) => {
   const errors = trackErrors(page)
   await page.setViewportSize({ width: 1360, height: 960 })
   await page.goto('/apply')
   await expect(page.locator('[data-testid="workbench-desktop"]')).toBeVisible()
   await page.locator('[data-testid="wb-tab-devices"]').click()
-  await expect(page.locator('.preset-btn')).toHaveCount(14)
-  await expect(page.locator('.preset-group-label')).toHaveText(['iOS 7', 'Android 7'])
+  await expect(page.locator('.preset-btn')).toHaveCount(24)
+  await expect(page.locator('.preset-group-label')).toHaveText(['iOS 10', 'Android 14'])
+  await expect(page.locator('[data-testid="device-count"]')).toHaveText('24 / 24 组标称尺寸')
+
+  await page.locator('[data-testid="device-search"]').fill('pixel')
+  await expect(page.locator('.preset-btn')).toHaveCount(5)
+  await expect(page.locator('[data-testid="device-count"]')).toHaveText('5 / 24 组标称尺寸')
+  await page.locator('[data-testid="device-search"]').fill('360')
+  await expect(page.locator('.preset-btn')).toHaveCount(6)
+  await page.locator('[data-testid="device-search"]').fill('Nokia')
+  await expect(page.locator('.preset-btn')).toHaveCount(0)
+  await expect(page.locator('[data-testid="device-search-empty"]')).toBeVisible()
+  await page.locator('[data-testid="device-search"]').fill('')
+  await expect(page.locator('.preset-btn')).toHaveCount(24)
 
   for (const preset of PRESETS) {
     await page.locator(`[data-testid="preset-${preset.id}"]`).click()
@@ -207,7 +205,7 @@ test('极简侧栏：品牌与高级选项、姓名联动首字头像、账户�
 
   await page.locator('[data-testid="wb-reset-data"]').click()
   await page.getByRole('button', { name: '恢复默认', exact: true }).click()
-  await expect(page.locator('.toast-region--workbench')).toContainText('已恢复默认数据')
+  await expect(page.locator('.toast-region--workbench')).toContainText('已恢复默认并清除本机缓存')
   await expect(page.locator('#stu_name')).toHaveValue('陈同学')
   await expect(page.locator('.nav-avatar')).toContainText('陈')
   expect(errors).toEqual([])

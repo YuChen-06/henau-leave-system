@@ -141,34 +141,6 @@
   padding: 14px 14px 12px;
 }
 
-.wb-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-faint);
-  font-size: 11px;
-}
-.wb-foot-btn {
-  min-height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 11px;
-  cursor: pointer;
-}
-.wb-foot-btn:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-hover);
-  color: var(--text);
-}
-
 /* —— 机型列表 —— */
 .wb-section { margin-bottom: 16px; }
 .wb-section-head {
@@ -189,6 +161,23 @@
   font-size: 11px;
 }
 .wb-section-head > span.is-active-text { color: var(--primary-strong); }
+
+.preset-search { display: block; margin-bottom: 10px; }
+.preset-search-input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.preset-search-input::placeholder { color: var(--text-faint); }
+.preset-search-input:focus { outline: none; border-color: var(--primary); }
+.preset-empty { margin: 4px 0 12px; color: var(--text-faint); font-size: 11.5px; line-height: 1.6; }
 
 .preset-group { margin-bottom: 10px; }
 .preset-group-label {
