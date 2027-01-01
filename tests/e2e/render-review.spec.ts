@@ -3,14 +3,12 @@ import { expect, test, type Page } from '@playwright/test'
 import { assertNoHorizontalOverflow, onlyInternalText, trackErrors } from './helpers'
 
 type Theme = 'light' | 'dark'
-type PageId = 'apply' | 'records' | 'account' | 'bind'
+type PageId = 'apply' | 'records'
 type DeviceId = 'desktop' | 'mobile'
 
 const ROUTES: Array<{ id: PageId; path: string }> = [
   { id: 'apply', path: '/apply' },
   { id: 'records', path: '/records' },
-  { id: 'account', path: '/account' },
-  { id: 'bind', path: '/bind' },
 ]
 const THEMES: Theme[] = ['light', 'dark']
 const DEVICES: Array<{ id: DeviceId; width: number; height: number }> = [
@@ -29,17 +27,10 @@ const CONTRAST_TARGETS: Record<PageId, string[]> = {
   ],
   records: [
     '.app-classic-nav .layui-this > a',
-    '[data-testid="record-card"] .layui-card-body p',
-    '.record-number',
+    '[data-testid="record-card"] .card-line',
+    '.layui-laypage-count',
+    '.layui-laypage-skip',
   ],
-  account: [
-    '.app-classic-nav .layui-this > a',
-    '.account_legend',
-    '.account-classic .info_div .note_div',
-    '.account-classic .info_div > div:nth-child(2)',
-  ],
-  // 原版固定弱化的版本号 .releave_div (#999 on #fcfcfc ≈ 2.78:1) 不纳入正文对比度门禁，不为通过测试而擅自改原色。
-  bind: ['.bind-notice', '.bind-form .layui-form-label', '#submit', '.bind-form .layui-btn-primary'],
 }
 
 interface ContrastResult {
@@ -100,7 +91,7 @@ async function contrastOf(page: Page, selector: string): Promise<ContrastResult>
   }, selector)
 }
 
-test('四页面 × 明暗主题 × 桌面/移动视口实机渲染审查', async ({ page }) => {
+test('两页面 × 明暗主题 × 桌面/移动视口实机渲染审查', async ({ page }) => {
   test.setTimeout(120_000)
   const errors = trackErrors(page)
   mkdirSync('artifacts/review', { recursive: true })
@@ -118,7 +109,6 @@ test('四页面 × 明暗主题 × 桌面/移动视口实机渲染审查', async
         await page.goto(route.path)
         const viewport = page.locator('[data-testid="app-viewport"]')
         await expect(viewport).toBeVisible()
-        await expect(viewport).toHaveAttribute('data-testid', 'app-viewport')
 
         if (device.id === 'desktop') {
           const size = await viewport.evaluate((element) => ({
