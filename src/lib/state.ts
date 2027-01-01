@@ -97,11 +97,10 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
       leaveType: '事假',
       reason: '参加学院组织的学科竞赛',
       status: 3,
-      evidenceStatus: 'required',
+      evidenceStatus: 'reviewed',
       evidenceName: '',
       approvers: [
         step('demo-1-step-1', applyConfig.approvers[0].name, '同意，请按时返校', true),
-        step('demo-1-step-2', applyConfig.approvers[1].name, '已知悉', true),
       ],
       overdueCount: 0,
     }),

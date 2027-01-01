@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { toPng } from 'html-to-image'
 import { Check, Download, Image as ImageIcon, RefreshCw } from 'lucide-vue-next'
 import { useDevicePreview } from '../../composables/useDevicePreview'
-import { exportRatio } from '../../composables/useExportRatio'
+import { exportFullPage, exportRatio } from '../../composables/useExportRatio'
 import { useToast } from '../../composables/useToast'
 
 type ExportFormat = 'png' | 'jpeg' | 'webp'
@@ -116,33 +116,47 @@ async function exportCurrent(): Promise<void> {
   if (toastRegion) toastRegion.style.display = 'none'
   const previousNodeStyle = node.getAttribute('style') ?? ''
   const previousScrollerStyle = scroller.getAttribute('style') ?? ''
+  const pageRoot = Array.from(scroller.children).find((child): child is HTMLElement => child instanceof HTMLElement) ?? null
+  const previousPageStyle = pageRoot?.getAttribute('style') ?? ''
   const previousScrollTop = scroller.scrollTop
+  const viewportWidth = node.clientWidth
   const viewportHeight = node.clientHeight
   const ratio = exportRatio.value
   const target = selectedFormat.value
+  const fullPage = exportFullPage.value
+  let capturedWidth = viewportWidth
+  let capturedHeight = viewportHeight
   try {
     if (document.fonts?.ready) await document.fonts.ready
-    scroller.scrollTop = 0
-    // 单一整页行为：临时展开内部滚动容器，按真实内容高度排版后再截图。
-    node.style.height = 'auto'
-    node.style.minHeight = `${viewportHeight}px`
-    node.style.overflow = 'visible'
-    scroller.style.flex = 'none'
-    scroller.style.height = 'auto'
-    scroller.style.overflow = 'visible'
+    if (fullPage) {
+      // 可选的整页长图：临时展开内部滚动容器，按真实内容高度排版后再截图。
+      scroller.scrollTop = 0
+      node.style.height = 'auto'
+      node.style.minHeight = `${viewportHeight}px`
+      node.style.overflow = 'visible'
+      scroller.style.flex = 'none'
+      scroller.style.height = 'auto'
+      scroller.style.overflow = 'visible'
+    } else {
+      // 默认所见即所得：保持手机视口尺寸与当前滚动位置，只平移页面内容后再截取。
+      scroller.style.overflow = 'hidden'
+      if (pageRoot && previousScrollTop > 0) pageRoot.style.transform = `translateY(-${previousScrollTop}px)`
+    }
     await nextPaint()
-    const width = node.offsetWidth
-    const height = Math.max(node.scrollHeight, node.offsetHeight, viewportHeight)
+    if (fullPage) {
+      capturedWidth = node.offsetWidth
+      capturedHeight = Math.max(node.scrollHeight, node.offsetHeight, viewportHeight)
+    }
     const background = themeBackground()
     const pngDataUrl = await toPng(node, {
       pixelRatio: ratio,
       cacheBust: true,
       backgroundColor: background,
-      width,
-      height,
+      width: capturedWidth,
+      height: capturedHeight,
     })
     const dataUrl = await convertPngDataUrl(pngDataUrl, target, background)
-    const fileName = `henau-leave-${PAGE_NAMES[currentRouteName.value] ?? 'page'}-${width}x${height}@${ratio}x-${timestamp()}.${target.extension}`
+    const fileName = `henau-leave-${PAGE_NAMES[currentRouteName.value] ?? 'page'}-${capturedWidth}x${capturedHeight}@${ratio}x-${timestamp()}.${target.extension}`
     const link = document.createElement('a')
     link.download = fileName
     link.href = dataUrl
@@ -153,12 +167,12 @@ async function exportCurrent(): Promise<void> {
     lastExport.value = {
       fileName,
       dataUrl,
-      width: width * ratio,
-      height: height * ratio,
+      width: capturedWidth * ratio,
+      height: capturedHeight * ratio,
       bytes: estimateBytes(dataUrl),
       format: target.value,
     }
-    pushToast(`整页截图已导出：${fileName}`, 'success')
+    pushToast(`截图已导出：${fileName}`, 'success')
   } catch (error) {
     errorMessage.value = `截图导出失败：${error instanceof Error ? error.message : '浏览器不支持或图片资源加载失败'}`
     pushToast('截图导出失败，请稍后重试。', 'error')
@@ -171,6 +185,10 @@ async function exportCurrent(): Promise<void> {
     else node.removeAttribute('style')
     if (previousScrollerStyle) scroller.setAttribute('style', previousScrollerStyle)
     else scroller.removeAttribute('style')
+    if (pageRoot) {
+      if (previousPageStyle) pageRoot.setAttribute('style', previousPageStyle)
+      else pageRoot.removeAttribute('style')
+    }
     scroller.scrollTop = previousScrollTop
     exporting.value = false
   }
@@ -186,7 +204,7 @@ function formatBytes(bytes: number): string {
   <div class="wbx-export" data-testid="wb-export-panel">
     <p class="wbx-export-lead">
       <ImageIcon :size="14" />
-      一键导出右侧手机整页长图，自动适配内容高度，不含外壳、侧边栏与任何额外文字。
+      按当前手机屏幕尺寸导出，并保留预览区的滚动位置；不含外壳、侧边栏与任何额外文字。
     </p>
 
     <div class="wbx-export-card">
@@ -204,8 +222,8 @@ function formatBytes(bytes: number): string {
       </label>
 
       <div class="wbx-export-output">
-        <span>整页输出 · {{ exportRatio }}× 倍率</span>
-        <strong data-testid="wb-export-output-size">{{ outputSize.width }} × ≥{{ outputSize.height }} px</strong>
+        <span>{{ exportFullPage ? '整页长图（高度随内容）' : '当前屏幕所见' }} · {{ exportRatio }}× 倍率</span>
+        <strong data-testid="wb-export-output-size">{{ exportFullPage ? `${outputSize.width} × ≥${outputSize.height} px` : `${outputSize.width} × ${outputSize.height} px` }}</strong>
       </div>
 
       <button type="button" class="wbx-export-btn" :disabled="exporting" data-testid="wb-export-download" @click="exportCurrent">
@@ -215,14 +233,14 @@ function formatBytes(bytes: number): string {
       </button>
 
       <p v-if="errorMessage" class="wbx-export-error" role="alert">{{ errorMessage }}</p>
-      <p class="wbx-export-tip">截图在浏览器内生成并直接下载，不上传到任何服务器。默认 2× 高清；倍率可在「内容编辑 › 高级选项」中切换。</p>
+      <p class="wbx-export-tip">截图在浏览器内生成并直接下载，不上传到任何服务器。默认 2× 高清；倍率与整页长图可在「内容编辑 › 高级选项」中切换。</p>
     </div>
 
     <div v-if="lastExport" class="wbx-export-result" data-testid="wb-export-result">
       <p class="wbx-export-result-title"><Check :size="13" />最近一次导出</p>
-      <img class="wbx-export-preview" :src="lastExport.dataUrl" alt="最近导出的整页截图预览" />
+      <img class="wbx-export-preview" :src="lastExport.dataUrl" alt="最近导出的手机截图预览" />
       <p class="wbx-export-file">{{ lastExport.fileName }}</p>
-      <p class="wbx-export-meta">整页长图 · {{ lastExport.width }} × {{ lastExport.height }} px · {{ formatBytes(lastExport.bytes) }}</p>
+      <p class="wbx-export-meta">{{ lastExport.width }} × {{ lastExport.height }} px · {{ formatBytes(lastExport.bytes) }}</p>
     </div>
   </div>
 </template>

@@ -11,7 +11,7 @@ import { useToast } from '../../composables/useToast'
 import { downloadStateBackup } from '../../lib/export'
 import { MAX_IMPORT_BYTES, validateState } from '../../lib/state'
 import { avatarInitial } from '../../lib/avatar'
-import { exportRatio } from '../../composables/useExportRatio'
+import { exportFullPage, exportRatio } from '../../composables/useExportRatio'
 
 const store = useLeaveStore()
 const { pushToast } = useToast()
@@ -153,6 +153,7 @@ async function confirmReset(): Promise<void> {
   try {
     await store.resetAll()
     exportRatio.value = 2
+    exportFullPage.value = false
     backupMessage.value = '已恢复默认数据。'
     pushToast('已恢复默认数据', 'success')
   } catch {
@@ -409,6 +410,13 @@ async function confirmReset(): Promise<void> {
             <option :value="2">2×</option>
             <option :value="3">3×</option>
           </select>
+        </label>
+        <label class="wbx-field wbx-check-field">
+          <span class="wbx-label">导出整页长图</span>
+          <span class="wbx-check-row">
+            <input v-model="exportFullPage" type="checkbox" data-testid="wb-export-fullpage-advanced" />
+            <span>{{ exportFullPage ? '整页长图' : '当前屏幕' }}</span>
+          </span>
         </label>
 
         <div class="wbx-data-actions">

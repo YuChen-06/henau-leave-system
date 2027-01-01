@@ -64,8 +64,6 @@ const canUpload = computed(
     (props.record.status === 0 || props.record.status === 3 || props.record.status === 5) &&
     (props.record.evidenceStatus === 'none' || props.record.evidenceStatus === 'required'),
 )
-const uploadButtonClass = computed(() => (canWithdraw.value || canReport.value ? 'layui-col-xs4' : 'layui-col-xs10'))
-
 function toggle(): void {
   expanded.value = !expanded.value
   if (expanded.value) emit('select', props.record)
@@ -136,7 +134,7 @@ function onOverdueInput(event: Event): void {
         <span class="float_right auto_break record-value" data-testid="record-leave-type">{{ leaveTypeLabel }}</span>
       </div>
 
-      <div class="layui-row bottom_line record-block-row">
+      <div class="layui-row bottom_line record-block-row reason-row">
         <span class="record-label">请假缘由</span>
         <p class="auto_break record-reason" data-testid="record-reason">{{ record.reason || '—' }}</p>
       </div>
@@ -200,24 +198,21 @@ function onOverdueInput(event: Event): void {
         <button
           v-if="canUpload"
           type="button"
-          class="layui-btn upload_button_button"
-          :class="uploadButtonClass"
+          class="layui-btn upload_button_button button_body"
           data-testid="record-upload-proof"
           @click="emit('upload', record)"
         >上传证明</button>
         <button
           v-if="canReport"
           type="button"
-          class="layui-btn"
-          :class="canUpload ? 'layui-col-xs8' : 'layui-col-xs12'"
+          class="layui-btn button_body"
           data-testid="record-action-report"
           @click="emit('report', record)"
         >立即销假</button>
         <button
           v-if="canWithdraw"
           type="button"
-          class="layui-btn layui-btn-warm"
-          :class="canUpload ? 'layui-col-xs8' : 'layui-col-xs12'"
+          class="layui-btn layui-btn-warm button_body"
           data-testid="record-action-withdraw"
           @click="emit('withdraw', record)"
         >撤回申请</button>
