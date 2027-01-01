@@ -63,6 +63,8 @@
 local/
 private/
 screenshots/
+# 内部参考资料只保留在本地，不进入 Git 或 GitHub 仓库
+/refs/
 # 仅放行 README 展示用的两张脱敏预览图（逐文件白名单，不放行整个目录）
 !docs/screenshots/
 docs/screenshots/*
@@ -80,8 +82,7 @@ dist/
 dist-single/
 dist-ssr/
 .wrangler/
-.dev.vars
-.dev.vars.*
+.dev.vars*
 coverage/
 .vite/
 .vitest/
