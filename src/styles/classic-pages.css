@@ -1,7 +1,13 @@
-/* 原版 DOM 结构所需、但上游内联 <style> 未覆盖的版面规则（销假卡片 / 账户 / 绑定）。
-   仅作用于 .app-viewport 内部；所有色值与 classic-upstream.css 的暗色基线一致。 */
-/* ── 销假页：极简静态示例卡片（仅外观与状态徽标，无业务操作） ── */
-.app-viewport .records-classic { min-height: 100%; padding: 10px 10px 15px; background: #191919; }
+/* 原版 DOM 结构所需、但上游内联 <style> 未覆盖的版面规则（销假展开详情 / 弹窗）。
+   仅作用于 .app-viewport 内部；暗色基线；亮色覆盖见 classic-light.css。 */
+
+/* ── 销假页：可展开卡片（默认收起，点击标题展开） ── */
+.app-viewport .records-classic {
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 10px 15px 15px !important;
+  background: #151617 !important;
+}
 .app-viewport .records-classic .records-quote {
   margin: 0 0 10px;
   padding: 15px;
@@ -13,270 +19,261 @@
   line-height: 22px;
   word-break: break-word;
 }
-.app-viewport .records-classic .records-list { display: flex; flex-direction: column; gap: 1px; }
+.app-viewport .records-classic .records-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .app-viewport .records-classic .record-card {
   margin: 0;
   border-radius: 2px;
   background-color: #2d3132 !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   color: rgb(191, 191, 191);
+  overflow: hidden;
 }
 .app-viewport .records-classic .card_header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  min-height: 37px;
-  padding: 8px 15px;
+  min-height: 80px;
+  margin: 0;
+  padding: 10px 15px;
   border-top: 0;
   border-radius: 0;
   background: transparent;
   color: rgb(191, 191, 191);
-  cursor: default;
-  user-select: text;
+  font-size: 14px;
+  line-height: 30px;
+  cursor: pointer;
+  user-select: none;
 }
-.app-viewport .records-classic .record-number { min-width: 0; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
-.app-viewport .records-classic .record-status-badge {
+.app-viewport .records-classic .card_header:focus-visible {
+  outline: 1px solid #7bc5ae;
+  outline-offset: -2px;
+}
+.app-viewport .records-classic .card-header-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.app-viewport .records-classic .card-line {
+  display: block;
+  overflow: hidden;
+  line-height: 30px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-viewport .records-classic .card_header .layui-badge {
   flex: none;
   height: 18px;
-  margin: 0;
+  margin: 6px 0 0;
   padding: 0 6px;
-  border-radius: 1px;
+  border-radius: 2px;
   color: #fff !important;
   font-size: 12px;
   font-weight: 400;
   line-height: 18px;
   white-space: nowrap;
 }
-.app-viewport .records-classic .badge-blue { background-color: #0080e0 !important; }
-.app-viewport .records-classic .badge-orange { background-color: #c09020 !important; }
-.app-viewport .records-classic .badge-red { background-color: #d00000 !important; }
-.app-viewport .records-classic .badge-green { background-color: #009688 !important; }
-.app-viewport .records-classic .badge-gray { background-color: #8a8a8a !important; }
-.app-viewport .records-classic .record-card .layui-card-body {
+.app-viewport .records-classic .record_detail {
   margin: 0;
   padding: 10px 15px;
   border-top: 1.2px solid #9f9f9f;
-  border-radius: 0 0 2px 2px;
+  border-radius: 0;
   background: transparent;
   color: rgb(191, 191, 191);
   font-size: 14px;
   line-height: 30px;
 }
-.app-viewport .records-classic .record-card .layui-card-body p { margin: 0; }
-.app-viewport .records-classic .records-empty { padding: 48px 15px; color: #999; text-align: center; }
-
-/* ── 账户页：容器内信息 + 容器外版本号 ── */
-.app-viewport .account-classic { min-height: 100%; background: #191919; }
-.app-viewport .account-classic .layui-container { background-color: #151617 !important; padding: 0 15px !important; }
-.app-viewport .account-classic .account-title { position: relative; border-color: transparent; }
-.app-viewport .account-classic .account-title:first-child { margin-top: 15px; }
-.app-viewport button#reset.layui-btn-primary { color: #fffafa; }
-.app-viewport.is-account .account-classic .bottom_line { border-bottom-color: #8e8e8e; }
-.app-viewport.is-account .account-classic .layui-elem-field legend {
-  margin-left: 5px;
-  padding: 0 10px;
-  color: rgb(191, 191, 191);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 28px;
-}
-.app-viewport .account-classic .layui-elem-field.layui-field-title { margin: 10px 0 4px; border-width: 0; }
-.app-viewport .account-classic .info_div {
-  margin: 0;
-  padding: 11px 15px 9px;
-  color: rgb(191, 191, 191);
-  font-size: 14px;
-  line-height: 22px;
-}
-.app-viewport .account-classic .info_div > div:not(.note_div) { min-height: 0; line-height: 22px; overflow-wrap: anywhere; }
-.app-viewport.is-account .account-classic .note_div {
-  display: block;
-  margin: 0;
-  color: #4195b7 !important;
-  font-size: 14px;
-  line-height: 22px;
-}
-.app-viewport .account-classic .account-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.app-viewport.is-account .account-classic .account-setting-row > .note_div { flex: 1 1 auto; margin: 0; }
-.app-viewport .account-classic .account-control {
-  float: right;
+.app-viewport .records-classic .record-line,
+.app-viewport .records-classic .record-block-row {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 4px 0;
+  line-height: 22px;
+}
+.app-viewport .records-classic .record-block-row {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+}
+.app-viewport .records-classic .record-block-row > .record-label {
+  width: 100%;
+}
+.app-viewport .records-classic .record-label {
   flex: none;
-  margin: 0;
-  min-height: 0;
-  line-height: 30px;
-}
-.app-viewport.is-account .account-classic .layui-form-switch {
-  display: inline-block;
-  position: relative;
-  width: 35px;
-  min-width: 35px;
-  height: 22px;
-  margin: 0 44px 0 0;
-  padding: 0 5px;
-  border: 1px solid #8a8a8a;
-  border-radius: 20px;
-  background-color: transparent !important;
-  line-height: 22px;
-  vertical-align: middle;
-  cursor: pointer;
-  user-select: none;
-  box-sizing: content-box;
-}
-.app-viewport.is-account .account-classic .layui-form-switch em {
-  position: absolute;
-  top: 0;
-  left: calc(100% + 5px);
-  display: inline-block;
-  width: auto;
-  margin: 0;
-  color: #bdbbbb !important;
-  font-size: 12px;
-  font-style: normal;
-  line-height: 22px;
-  white-space: nowrap;
-  text-align: left;
-}
-.app-viewport.is-account .account-classic .layui-form-switch i {
-  position: absolute;
-  left: 5px;
-  top: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 20px;
-  background-color: #999;
-  transition: left 0.1s linear, margin-left 0.1s linear;
-}
-.app-viewport.is-account .account-classic .layui-form-switch.layui-form-onswitch { border-color: #259043; background-color: #259043 !important; }
-.app-viewport.is-account .account-classic .layui-form-switch.layui-form-onswitch em { margin: 0; color: #bdbbbb !important; }
-.app-viewport.is-account .account-classic .layui-form-switch.layui-form-onswitch i { left: 100%; margin-left: -21px; background-color: #fffafa; }
-.app-viewport .account-classic .theme-options { gap: 0; }
-.app-viewport .account-classic .theme-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 0 0 10px;
   color: rgb(191, 191, 191);
   font-size: 14px;
-  line-height: 30px;
-  cursor: pointer;
-  white-space: nowrap;
+  line-height: 22px;
 }
-.app-viewport .account-classic .theme-option:first-child { padding-left: 0; }
-.app-viewport .account-classic .theme-radio {
-  position: relative;
-  display: inline-block;
-  width: 16px;
-  height: 16px;
+.app-viewport .records-classic .record-value {
+  min-width: 0;
+  max-width: 66%;
+  text-align: right;
+  text-indent: 0;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.app-viewport .records-classic .record-block-row .record-reason {
+  flex: none;
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
   margin: 0;
-  border: 1px solid #8a8a8a;
-  border-radius: 50%;
-  background: transparent !important;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-  vertical-align: middle;
-}
-.app-viewport .account-classic .theme-radio:checked { border-color: #009688; }
-.app-viewport .account-classic .theme-radio:checked::after {
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background: #009688;
-  content: "";
-}
-.app-viewport .account-classic .theme-radio:focus-visible { outline: 1px solid #7bc5ae; outline-offset: 2px; }
-.app-viewport .account-classic > .releave_div { margin: 0; padding: 20px 0 10px; background: #191919; color: #999; font-size: 14px; line-height: 21px; }
-
-/* ── 绑定页：quote + form + 容器外版本号 ── */
-.app-viewport .bind-classic { min-height: 100%; background: #191919; }
-.app-viewport .bind-classic .layui-container { background-color: #151617 !important; padding: 0 15px 10px !important; }
-.app-viewport .bind-classic .bind-notice {
-  margin: 0 0 10px;
-  padding: 15px;
-  border-left: 5px solid #009688 !important;
-  border-radius: 2px;
-  background-color: transparent !important;
-  color: rgb(191, 191, 191) !important;
+  padding: 0;
+  color: rgb(191, 191, 191);
   font-size: 14px;
   line-height: 22px;
-  word-break: break-word;
+  text-indent: 2em;
+  word-break: break-all;
+  overflow-wrap: anywhere;
 }
-.app-viewport .bind-classic .leave-field-error {
-  margin: 4px 0 0;
-  padding: 0 0 0 110px;
-  color: #ff6b6b;
-  font-size: 12px;
-  line-height: 18px;
-}
-.app-viewport .bind-classic .is-invalid { box-shadow: inset 0 0 0 1px #d00000 !important; }
-.app-viewport .bind-classic .bind-actions { margin: 0; }
-.app-viewport .bind-classic .bind-actions .layui-btn {
-  display: block;
-  float: none;
+.app-viewport .records-classic .record-detail .record-block-row .record-reason { margin: 0; }
+.app-viewport .records-classic .evidence_link_font { color: #2060d0 !important; cursor: pointer; }
+.app-viewport .records-classic .overdue_count_font { color: #d00000 !important; }
+.app-viewport .records-classic .overdue-reason-row .comment_input {
+  flex: none;
+  align-self: stretch;
   width: 100%;
-  height: 38px;
-  margin: 0 !important;
-  padding: 0 16px;
-  border: 0;
+  min-width: 0;
+  max-width: none;
+  min-height: 60px;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border: 1px solid rgb(191, 191, 191);
   border-radius: 2px;
+  background-color: #2d3132;
+  color: rgb(191, 191, 191);
   font-size: 14px;
-  line-height: 38px;
+  line-height: 22px;
+  resize: vertical;
+}
+.app-viewport .records-classic .button_div {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0 5px;
+  padding: 0;
   text-align: center;
 }
-.app-viewport .bind-classic .bind-actions .layui-btn + .layui-btn { margin-top: 10px !important; }
-.app-viewport .bind-classic .bind-actions .layui-btn-primary { color: #fffafa !important; }
-.app-viewport .bind-classic .bind-actions .layui-btn:disabled { opacity: 0.65; cursor: not-allowed; }
-.app-viewport .bind-classic > .releave_div { margin: 0; padding: 20px 0 10px; background: #191919; color: #999; font-size: 14px; line-height: 21px; }
+.app-viewport .records-classic .button_div .layui-btn {
+  display: inline-flex;
+  float: none;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  max-width: 100%;
+  height: 38px;
+  margin: 0 !important;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 2px;
+  color: rgb(191, 191, 191) !important;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 38px;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.app-viewport .records-classic .button_div .layui-col-xs4 { grid-column: span 4; }
+.app-viewport .records-classic .button_div .layui-col-xs8 { grid-column: span 8; }
+.app-viewport .records-classic .button_div .layui-col-xs10 { grid-column: 2 / span 10; }
+.app-viewport .records-classic .button_div .layui-col-xs12 { grid-column: span 12; }
+.app-viewport .records-classic .button_div .upload_button_button {
+  background-color: #006057 !important;
+  color: rgb(191, 191, 191) !important;
+}
+.app-viewport .records-classic .button_div .layui-btn:not(.upload_button_button):not(.layui-btn-warm) {
+  background-color: #009688 !important;
+  color: rgb(191, 191, 191) !important;
+}
+.app-viewport .records-classic .button_div .layui-btn-warm {
+  background-color: #967110 !important;
+  color: rgb(191, 191, 191) !important;
+}
+.app-viewport .records-classic .button_div .layui-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+.app-viewport .records-classic .records-empty { padding: 48px 15px; color: #999; text-align: center; }
+.app-viewport .records-classic .records-upload-error { margin: 8px 0 0; color: #ff6b6b; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.app-viewport .records-classic #pagebar { margin-top: 10px; }
 
-/* ── 原版 Layui layer 风格的本地弹窗（不改变页面结构） ── */
-.app-viewport .modal-root { padding: 16px; }
+/* ── 原版 Layui layer 风格的预览内弹窗（固定在 .app-viewport 内） ── */
+.app-viewport .modal-root {
+  position: absolute;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
 .app-viewport .modal-backdrop {
+  position: absolute;
+  inset: 0;
   background: rgba(0, 0, 0, 0.32);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 .app-viewport .modal-panel {
+  position: relative;
+  z-index: 1;
+  width: 100%;
   max-width: 330px;
+  max-height: calc(100% - 24px);
+  margin: 0;
+  overflow-y: auto;
   border: 1px solid #4a4f50;
   border-radius: 2px;
   background: rgb(34, 34, 37);
   color: #ded8d8;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  outline: none;
 }
+.app-viewport .modal-panel--sm { max-width: 300px; }
 .app-viewport .modal-panel--lg { max-width: 340px; }
+.app-viewport .modal-panel--layer-confirm { width: 300px; max-width: calc(100% - 32px); }
 .app-viewport .modal-head {
+  display: flex;
   align-items: center;
-  padding: 0 12px;
+  justify-content: space-between;
   min-height: 43px;
+  padding: 0 12px;
   border-bottom: 1px solid #4a4f50;
   background: rgb(43, 43, 44);
 }
-.app-viewport .modal-title {
-  color: #ded8d8;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 43px;
-}
+.app-viewport .modal-title { margin: 0; color: #ded8d8; font-size: 14px; font-weight: 500; letter-spacing: 0; line-height: 43px; }
+.app-viewport .modal-subtitle { margin: 0 0 10px; color: #a9acad; font-size: 12px; line-height: 1.5; }
 .app-viewport .modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 26px;
   height: 26px;
   margin: 0 -4px 0 0;
+  padding: 0;
+  border: 0;
   border-radius: 0;
   background: transparent;
   color: #bfbfbf;
+  cursor: pointer;
 }
 .app-viewport .modal-close:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-.app-viewport .modal-body { padding: 14px 16px 16px; color: #ded8d8; }
+.app-viewport .modal-body { padding: 14px 16px 16px; color: #ded8d8; font-size: 14px; line-height: 1.6; }
+.app-viewport .modal-panel--layer-confirm .modal-body { padding: 18px 18px 10px; }
 .app-viewport .modal-footer {
+  display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 10px 16px;
+  padding: 10px 16px 14px;
   border-top: 0;
   background: rgb(34, 34, 37);
 }
@@ -297,17 +294,18 @@
   line-height: 30px;
   box-shadow: none;
   transform: none;
+  cursor: pointer;
 }
 .app-viewport .modal-footer .btn-ghost,
-.app-viewport .modal-footer .layui-btn-primary {
-  background: #7d7d7d;
-  color: #fff;
-}
+.app-viewport .modal-footer .layui-btn-primary { background: #7d7d7d; color: #fff; }
 .app-viewport .modal-footer .btn-primary { background: #1571b5; color: #fff; }
 .app-viewport .modal-footer .btn-warn,
 .app-viewport .modal-footer .btn-danger { background: #1571b5; color: #fff; }
 .app-viewport .modal-footer .btn:hover:not(:disabled),
 .app-viewport .modal-footer .layui-btn:hover { filter: brightness(1.1); transform: none; box-shadow: none; }
-.app-viewport .confirm-message { color: #ded8d8; font-size: 14px; line-height: 26px; }
-
+.app-viewport .confirm-message { margin: 0; color: #ded8d8; font-size: 14px; line-height: 26px; }
 .app-viewport .modal-footer .btn svg { color: currentColor; stroke: currentColor; }
+.app-viewport .modal-panel--proof-preview .modal-body { padding: 12px; }
+.app-viewport .record-proof-preview { text-align: center; }
+.app-viewport .record-proof-preview img { display: block; max-width: 100%; max-height: 58vh; margin: 0 auto; object-fit: contain; opacity: 1; }
+.app-viewport .record-proof-missing { margin: 0; color: #ded8d8; font-size: 13px; line-height: 1.7; text-align: center; }

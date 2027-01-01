@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { RouterLink } from 'vue-router'
-import { ArrowLeft, FileText, Pencil, Search, UserRound } from 'lucide-vue-next'
+import { ArrowLeft, FileText, Pencil, Search } from 'lucide-vue-next'
 
 const router = useRouter()
 
@@ -30,11 +30,8 @@ function goBack(): void {
     </div>
 
     <nav class="nf-links" aria-label="常用页面">
-      <RouterLink to="/records" class="nf-link"><FileText :size="15" />销假记录</RouterLink>
-      <RouterLink to="/account" class="nf-link"><UserRound :size="15" />账户设置</RouterLink>
+      <RouterLink to="/records" class="nf-link" data-testid="notfound-records"><FileText :size="15" />销假记录</RouterLink>
     </nav>
-
-    
   </div>
 </template>
 

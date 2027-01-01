@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useLeaveStore } from '../stores/leave'
 import { useToast } from '../composables/useToast'
 import { minSelectableTime } from '../lib/datetime'
@@ -27,8 +27,15 @@ const selectedType = computed(() => config.value.leaveTypes.find((item) => item.
 const isRenewal = computed(() => Boolean(selectedType.value?.special))
 const typeOptions = computed(() => config.value.leaveTypes.map((item) => ({ value: item.id, label: item.label })))
 const renewalOptions = computed(() =>
-  config.value.renewalOptions.map((item) => ({ value: item.id, label: `${item.label} ${item.endTime} 截止` })),
+  config.value.renewalOptions.map((item) => {
+    const label = item.label.trim()
+    const numbered = /^No\./i.test(label) ? label : `No.${label}`
+    return { value: item.id, label: `${numbered} ${item.endTime} 截止` }
+  }),
 )
+watch([startOpen, endOpen], ([start, end]) => {
+  if (start || end) minTime.value = minSelectableTime()
+})
 const approverOptions = computed(() =>
   config.value.approvers.map((item) => ({ value: item.id, label: formatApproverLabel(item) })),
 )
@@ -162,7 +169,6 @@ async function confirmReset(): Promise<void> {
             title="选择开始时间"
             placeholder="选择请假开始时间"
             :error="errors.startTime"
-            :disabled="isRenewal"
             data-testid="start-trigger"
             @update:model-value="onStart"
             @close="startOpen = false"
@@ -177,7 +183,7 @@ async function confirmReset(): Promise<void> {
             id="end_time"
             :open="endOpen"
             :model-value="draft.endTime"
-            :min-time="draft.startTime || minTime"
+            :min-time="minTime"
             title="选择截止时间"
             placeholder="选择请假截止时间"
             :error="errors.endTime"
