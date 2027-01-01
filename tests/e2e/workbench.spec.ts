@@ -249,7 +249,7 @@ test('日期弹层整十分钟与原版结构、证明上传校验、删除重�
   expect(errors).toEqual([])
 })
 
-test('极简截图导出：默认整页 2×，三格式可用，倍率收拢到高级选项', async ({ page }) => {
+test('截图导出：默认当前屏幕 2×，三格式可用，整页与倍率收拢到高级选项', async ({ page }) => {
   test.setTimeout(180_000)
   const errors = trackErrors(page)
   await page.setViewportSize({ width: 1360, height: 960 })
@@ -259,8 +259,12 @@ test('极简截图导出：默认整页 2×，三格式可用，倍率收拢到�
   await expect(page.locator('[data-testid="wb-export-mode-viewport"]')).toHaveCount(0)
   await expect(page.locator('[data-testid="wb-export-mode-full"]')).toHaveCount(0)
   await expect(page.locator('[data-testid="wb-export-ratio"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid="wb-export-output-size"]')).toHaveCount(1)
+  await expect(page.locator('.wbx-export-output')).toContainText('当前屏幕所见')
+  await expect(page.locator('.wbx-export-output')).not.toContainText('整页长图')
   await expect(page.locator('[data-testid="wb-export-format"] option')).toHaveText(['PNG', 'JPEG', 'WebP'])
   await expect(page.locator('[data-testid="wb-export-panel"]')).toContainText('2×')
+  await expect(page.locator('[data-testid="wb-export-output-size"]')).toHaveText('780 × 1688 px')
 
   const formats = [
     { value: 'png', ext: 'png', header: '89504e47' },
@@ -273,29 +277,76 @@ test('极简截图导出：默认整页 2×，三格式可用，倍率收拢到�
     await page.locator('[data-testid="wb-export-download"]').click()
     const download = await downloadPromise
     expect(download.suggestedFilename()).toMatch(
-      new RegExp(`^henau-leave-apply-390x\\d+@2x-\\d{8}-\\d{6}\\.${item.ext}$`),
+      new RegExp(`^henau-leave-apply-390x844@2x-\\d{8}-\\d{6}\\.${item.ext}$`),
     )
     const buffer = await readFile(await download.path() as string)
     expect(buffer.subarray(0, item.header.length / 2).toString('hex')).toBe(item.header)
     const size = imageSize(item.value, buffer)
     expect(size.width, `${item.value} default 2x width`).toBe(780)
-    expect(size.height, `${item.value} full-page height`).toBeGreaterThanOrEqual(1688)
+    expect(size.height, `${item.value} default screen height`).toBe(1688)
     await expect(page.locator('[data-testid="wb-export-result"] img')).toBeVisible()
   }
 
-  // 高级选项中可切 1× / 3×；导出面板不暴露倍率控件。
+  // 高级选项中可切 1× / 3× 与整页长图；导出面板不暴露这些低频控件。
   await openAdvanced(page)
+  await expect(page.locator('[data-testid="wb-export-fullpage-advanced"]')).not.toBeChecked()
   await page.locator('[data-testid="wb-export-ratio-advanced"]').selectOption('3')
   await page.locator('[data-testid="wb-tab-export"]').click()
   await expect(page.locator('[data-testid="wb-export-panel"]')).toContainText('3×')
+  await expect(page.locator('[data-testid="wb-export-output-size"]')).toHaveText('1170 × 2532 px')
   await page.locator('[data-testid="wb-export-format"]').selectOption('png')
-  const downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
+  let downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
   await page.locator('[data-testid="wb-export-download"]').click()
-  const download = await downloadPromise
-  expect(download.suggestedFilename()).toMatch(/^henau-leave-apply-390x\d+@3x-\d{8}-\d{6}\.png$/)
-  const size = pngSize(await readFile(await download.path() as string))
+  let download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/^henau-leave-apply-390x844@3x-\d{8}-\d{6}\.png$/)
+  let size = pngSize(await readFile(await download.path() as string))
+  expect(size.width).toBe(1170)
+  expect(size.height).toBe(2532)
+
+  await page.locator('[data-testid="wb-tab-content"]').click()
+  await page.locator('[data-testid="wb-export-fullpage-advanced"]').check()
+  await page.locator('[data-testid="wb-tab-export"]').click()
+  await expect(page.locator('[data-testid="wb-export-output-size"]')).toContainText('≥2532 px')
+  downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
+  await page.locator('[data-testid="wb-export-download"]').click()
+  download = await downloadPromise
+  size = pngSize(await readFile(await download.path() as string))
   expect(size.width).toBe(1170)
   expect(size.height).toBeGreaterThanOrEqual(2532)
+  expect(errors).toEqual([])
+})
+
+test('截图导出遵循当前手机预览滚动位置并保持滚动条不变', async ({ page }) => {
+  test.setTimeout(120_000)
+  const errors = trackErrors(page)
+  await page.setViewportSize({ width: 1360, height: 960 })
+  await page.goto('/records')
+  await page.locator('[data-testid="record-header"]').first().click()
+  await expect(page.locator('[data-testid="record-detail"]').first()).toBeVisible()
+  await page.locator('[data-testid="wb-tab-export"]').click()
+  await page.locator('[data-testid="wb-export-format"]').selectOption('png')
+
+  const scroller = page.locator('.app-viewport .app-main')
+  const scrollHeight = await scroller.evaluate((el) => el.scrollHeight)
+  expect(scrollHeight).toBeGreaterThan(844)
+
+  const exportPng = async (): Promise<Buffer> => {
+    const downloadPromise = page.waitForEvent('download', { timeout: 45_000 })
+    await page.locator('[data-testid="wb-export-download"]').click()
+    const download = await downloadPromise
+    return readFile(await download.path() as string)
+  }
+
+  await scroller.evaluate((el) => { el.scrollTop = 0 })
+  const topPng = await exportPng()
+  expect(pngSize(topPng)).toMatchObject({ width: 780, height: 1688 })
+
+  await scroller.evaluate((el) => { el.scrollTop = 360 })
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(360)
+  const scrolledPng = await exportPng()
+  expect(pngSize(scrolledPng)).toMatchObject({ width: 780, height: 1688 })
+  expect(scrolledPng.equals(topPng), '滚动后的截图内容应与顶部截图不同').toBe(false)
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(360)
   expect(errors).toEqual([])
 })
 
