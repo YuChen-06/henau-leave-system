@@ -46,7 +46,7 @@ function pushScopedToast(scope: ToastScope, message: string, tone: ToastTone, du
   return id
 }
 
-/** 工作台级反馈（侧栏/截屏/备份等），显示在手机预览之外。 */
+/** 全局反馈（侧栏/截屏/备份等），显示在手机预览之外。 */
 function pushToast(message: string, tone: ToastTone = 'success', duration = 3200): number {
   return pushScopedToast('workbench', message, tone, duration)
 }

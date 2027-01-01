@@ -18,7 +18,7 @@ function dropLegacySvgFont(singlefile: boolean) {
 export default defineConfig(({ mode }) => {
   const singlefile = mode === 'singlefile'
   return {
-    // 默认根路径（Cloudflare）；GitHub Pages 构建时由 VITE_BASE=/henau-leave-system/ 指定子路径
+    // 默认根路径（主站）；GitHub Pages 构建时由 VITE_BASE=/henau-leave-system/ 指定子路径
     base: singlefile ? './' : process.env.VITE_BASE || '/',
     plugins: [dropLegacySvgFont(singlefile), vue(), ...(singlefile ? [viteSingleFile()] : [])],
     publicDir: singlefile ? false : 'public',

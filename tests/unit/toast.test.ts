@@ -22,7 +22,7 @@ describe('useToast', () => {
     expect(toasts.value).toEqual([])
   })
 
-  it('工作台与预览提示按 scope 隔离，各自最多保留两条', () => {
+  it('全局与预览提示按 scope 隔离，各自最多保留两条', () => {
     const { toasts, pushToast, pushPreviewToast, dismissAllToasts } = useToast()
     pushPreviewToast('学校校验提示', 'error')
     pushPreviewToast('学校提交成功')

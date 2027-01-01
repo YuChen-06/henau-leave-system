@@ -2,7 +2,7 @@
   "name": "henau-leave-system",
   "private": true,
   "version": "1.0.0",
-  "description": "LeaveSystem v1.2.1 的纯本地可编辑 Web 复刻与多视口工作台",
+  "description": "河南农业大学本科生请假系统（LeaveSystem v1.2.1）的纯本地、可编辑 Web 复刻，支持多机型预览与截屏导出",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
