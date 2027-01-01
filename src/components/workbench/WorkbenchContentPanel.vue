@@ -458,7 +458,9 @@ async function confirmReset(): Promise<void> {
 </template>
 
 <style scoped>
-.wbx { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wbx { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; container-type: inline-size; }
+.wbx *, .wbx *::before, .wbx *::after { box-sizing: border-box; }
+.wbx :deep(*), .wbx :deep(*::before), .wbx :deep(*::after) { box-sizing: border-box; }
 .wbx-group { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
 .wbx-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 8px 10px; color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; list-style: none; user-select: none; }
 .wbx-summary::-webkit-details-marker { display: none; }
@@ -471,11 +473,15 @@ async function confirmReset(): Promise<void> {
 .wbx-group-body { display: flex; flex-direction: column; gap: 9px; padding: 10px; border-top: 1px solid var(--border); background: var(--surface); }
 .wbx-config-body { padding: 0; }
 .wbx-config-body :deep(.config-card) { margin-top: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.wbx-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.wbx-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wbx-field { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; box-sizing: border-box; }
+.wbx-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; width: 100%; min-width: 0; }
+.wbx-grid-2 > .wbx-field { width: 100%; min-width: 0; }
+@container (max-width: 300px) {
+  .wbx-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
 .wbx-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--text-muted); font-size: 11px; font-weight: 500; line-height: 1.5; }
 .wbx-label em { color: var(--text-faint); font-size: 10px; font-style: normal; font-weight: 400; }
-.wbx-input, .wbx-select, .wbx-textarea { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12.5px; line-height: 1.5; }
+.wbx-input, .wbx-select, .wbx-textarea { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12.5px; line-height: 1.5; }
 .wbx-textarea { resize: vertical; min-height: 56px; }
 .wbx-input:focus, .wbx-select:focus, .wbx-textarea:focus { outline: none; border-color: var(--primary); }
 .wbx-avatar-editor { display: flex; align-items: center; gap: 10px; }
@@ -494,9 +500,12 @@ async function confirmReset(): Promise<void> {
 .wbx-mini-btn.danger { color: var(--danger-strong); }
 .wbx-mini-btn.danger:hover { border-color: var(--danger); background: transparent; }
 .wbx-mini-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
-.wbx :deep(.datetime-field) { width: 100%; min-width: 0; }
+.wbx :deep(.datetime-field) { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; }
 .wbx :deep(.datetime-input) {
+  box-sizing: border-box;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 34px;
   height: 34px;
   padding: 6px 8px;
