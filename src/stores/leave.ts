@@ -23,6 +23,8 @@ export const useLeaveStore = defineStore('leave', () => {
   const state = ref<LeaveState>(loadState())
   const storageError = ref<string | null>(null)
   const lastSavedAt = ref('')
+  /** 侧栏“当前销假记录”编辑对象；仅运行时状态，不写入备份。 */
+  const activeRecordId = ref(state.value.records[0]?.id ?? '')
 
   watch(
     state,
@@ -50,14 +52,6 @@ export const useLeaveStore = defineStore('leave', () => {
 
   function setTheme(theme: ThemeMode): void {
     state.value.theme = theme
-  }
-
-  function bindAccount(payload: { displayName: string; studentNumber: string; phone: string }, now: Date = new Date()): void {
-    state.value.account.displayName = payload.displayName
-    state.value.account.studentNumber = payload.studentNumber
-    state.value.account.phone = payload.phone
-    state.value.account.bindTime = formatDateTime(now)
-    state.value.applyDraft.name = payload.displayName
   }
 
   function setEvidence(key: string, meta: EvidenceMeta): void {
@@ -112,6 +106,7 @@ export const useLeaveStore = defineStore('leave', () => {
   async function resetAll(): Promise<void> {
     const previousIds = collectEvidenceIds(state.value)
     state.value = createDefaultState()
+    activeRecordId.value = state.value.records[0]?.id ?? ''
     storageError.value = null
     lastSavedAt.value = ''
     await deleteUnreferencedBlobs(previousIds, collectEvidenceIds(state.value))
@@ -121,6 +116,7 @@ export const useLeaveStore = defineStore('leave', () => {
     // 导入本机备份时需保留备份内元数据仍引用的原图，只清理被替换且不再引用的 Blob。
     const previousIds = collectEvidenceIds(state.value)
     state.value = next
+    if (!next.records.some((item) => item.id === activeRecordId.value)) activeRecordId.value = next.records[0]?.id ?? ''
     await deleteUnreferencedBlobs(previousIds, collectEvidenceIds(next))
   }
 
@@ -171,7 +167,8 @@ export const useLeaveStore = defineStore('leave', () => {
       startTime: draft.startTime,
       endTime: draft.endTime,
       duration: computeDuration(draft.startTime, draft.endTime),
-      leaveType: type.special && renewal ? `${type.label}（${renewal.label}）` : type.label,
+      leaveType: type.label,
+      ...(type.special && renewal ? { renewalNumber: renewal.label.replace(/^No\.\s*/i, '') } : {}),
       reason: draft.reason.trim(),
       status: 0,
       evidenceStatus: meta ? 'uploaded' : 'none',
@@ -203,6 +200,27 @@ export const useLeaveStore = defineStore('leave', () => {
     return item
   }
 
+  function setActiveRecord(id: string): void {
+    if (state.value.records.some((item) => item.id === id)) activeRecordId.value = id
+  }
+
+  function withdrawRecord(id: string): boolean {
+    const record = state.value.records.find((item) => item.id === id)
+    if (!record || record.status !== 0) return false
+    record.status = 1
+    return true
+  }
+
+  /** 立即销假：3 → 4；逾期 5 → 6，逾期原因必填并保留在记录中。 */
+  function reportRecord(id: string, now: Date = new Date()): boolean {
+    const record = state.value.records.find((item) => item.id === id)
+    if (!record || (record.status !== 3 && record.status !== 5)) return false
+    if (record.status === 5 && !record.reportComment.trim()) return false
+    record.status = record.status === 3 ? 4 : 6
+    record.reportTime = formatDateTime(now)
+    return true
+  }
+
   function removeLeaveType(id: string): boolean {
     const list = state.value.applyConfig.leaveTypes
     if (list.length <= 1) return false
@@ -231,8 +249,7 @@ export const useLeaveStore = defineStore('leave', () => {
     list.splice(index, 1)
     if (state.value.applyDraft.renewalId === id) {
       state.value.applyDraft.renewalId = list[0]?.id ?? ''
-      const type = state.value.applyConfig.leaveTypes.find((item) => item.id === state.value.applyDraft.leaveTypeId)
-      if (type?.special && list[0]) state.value.applyDraft.startTime = list[0].endTime
+      syncRenewalStart()
     }
     return true
   }
@@ -265,10 +282,13 @@ export const useLeaveStore = defineStore('leave', () => {
     state,
     storageError,
     lastSavedAt,
+    activeRecordId,
     setTheme,
     setAvatarDataUrl,
     clearAvatarDataUrl,
-    bindAccount,
+    setActiveRecord,
+    withdrawRecord,
+    reportRecord,
     setEvidence,
     removeEvidence,
     resetAll,

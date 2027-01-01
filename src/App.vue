@@ -52,7 +52,7 @@ onBeforeUnmount(() => {
 
 <template>
   <DeviceWorkbench>
-    <div class="app-viewport" :class="{ 'is-account': route.path.startsWith('/account') }" data-testid="app-viewport">
+    <div class="app-viewport" data-testid="app-viewport">
       <AppHeader v-if="!route.meta.hideHeader" />
       <main ref="mainRef" class="app-main" id="main-content" tabindex="-1">
         <RouterView v-slot="{ Component, route: currentRoute }">

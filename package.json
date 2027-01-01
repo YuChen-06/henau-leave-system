@@ -2,7 +2,7 @@
   "name": "henau-leave-system",
   "private": true,
   "version": "1.0.0",
-  "description": "LeaveSystem v1.2.1 的纯本地可编辑 Web 复刻与移动端多视口实验台",
+  "description": "LeaveSystem v1.2.1 的纯本地可编辑 Web 复刻与多视口工作台",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",

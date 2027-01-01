@@ -99,8 +99,13 @@ test('8 组机型预设、自定义宽高与窄屏自动无壳逐一切换无溢
   await expect(page.locator('[data-testid="apply-custom"]')).toBeDisabled()
   await expect(page.locator('.wb-custom [role="alert"]')).toBeVisible()
 
-  for (const route of ['/apply', '/records', '/account', '/bind']) {
+  for (const route of ['/apply', '/records']) {
     await page.goto(route)
+    if (route === '/records') {
+      const headers = page.locator('[data-testid="record-card"] [data-testid="record-header"]')
+      for (let index = 0; index < await headers.count(); index += 1) await headers.nth(index).click()
+      await expect(page.locator('[data-testid="record-detail"]')).toHaveCount(6)
+    }
     for (const preset of PRESETS) {
       await page.locator(`[data-testid="preset-${preset.id}"]`).click()
       await assertNoHorizontalOverflow(page, `${route}@${preset.id}`)
@@ -127,6 +132,12 @@ test('极简侧栏：品牌与高级选项、姓名联动首字头像、账户�
   const advanced = page.locator('[data-testid="wb-advanced"]')
   await expect(advanced).not.toHaveAttribute('open', '')
   await expect(advanced.locator('[data-testid="wb-download-backup"]')).toBeHidden()
+
+  // 手机预览内直接改名：账户并同步到侧栏，首字头像实时跟随。
+  await page.locator('#stu_name').fill('周同学')
+  await expect(page.locator('.nav-avatar')).toContainText('周')
+  await page.locator('[data-testid="wb-tab-content"]').click()
+  await expect(page.locator('[data-testid="wb-account-name"]')).toHaveValue('周同学')
 
   await page.locator('[data-testid="wb-account-name"]').fill('李同学')
   await expect(page.locator('#stu_name')).toHaveValue('李同学')
@@ -165,6 +176,22 @@ test('极简侧栏：品牌与高级选项、姓名联动首字头像、账户�
   expect(backup.account.displayName).toBe('李同学')
   expect(backup.account.wechatId).toBeUndefined()
   expect(backup.avatar.initials).toBeUndefined()
+
+  backup.account.displayName = '备份同学'
+  await page.locator('[data-testid="wb-import-file"]').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  })
+  await expect(page.locator('[data-testid="wb-backup-message"]')).toContainText('已导入备份')
+  await expect(page.locator('#stu_name')).toHaveValue('备份同学')
+  await expect(page.locator('.nav-avatar')).toContainText('备')
+  await page.locator('[data-testid="wb-import-file"]').setInputFiles({
+    name: 'broken.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{broken'),
+  })
+  await expect(page.locator('[data-testid="wb-backup-error"]')).toContainText('JSON 解析失败')
 
   await page.locator('[data-testid="wb-reset-data"]').click()
   await page.getByRole('button', { name: '恢复默认', exact: true }).click()
@@ -269,5 +296,93 @@ test('极简截图导出：默认整页 2×，三格式可用，倍率收拢到�
   const size = pngSize(await readFile(await download.path() as string))
   expect(size.width).toBe(1170)
   expect(size.height).toBeGreaterThanOrEqual(2532)
+  expect(errors).toEqual([])
+})
+
+test('侧栏“当前销假记录”可编辑并复用原版整十分钟日期弹层', async ({ page }) => {
+  const errors = trackErrors(page)
+  await page.setViewportSize({ width: 1360, height: 960 })
+  await page.goto('/records')
+  await page.locator('[data-testid="wb-tab-content"]').click()
+  await openSidebarGroup(page, '当前销假记录')
+
+  await expect(page.locator('[data-testid="wb-record-editor"]')).toHaveAttribute('open', '')
+  const card = page.locator('[data-testid="record-card"]').nth(1)
+  await card.locator('[data-testid="record-header"]').click()
+  await expect(card.locator('[data-testid="record-detail"]')).toBeVisible()
+  await page.locator('[data-testid="wb-record-select"]').selectOption('demo-2')
+  await expect(page.locator('[data-testid="wb-active-student-name"]')).toHaveValue('陈同学')
+
+  const editor = page.locator('[data-testid="wb-record-editor"]')
+  await editor.locator('[data-testid="wb-active-leave-number"]').fill('337299')
+  await editor.locator('[data-testid="wb-active-student-name"]').fill('编辑同学')
+  await editor.locator('[data-testid="wb-active-class"]').fill('2024级软件工程1班')
+  await editor.locator('[data-testid="wb-active-number"]').fill('20260001')
+  await editor.locator('[data-testid="wb-active-phone"]').fill('13800000000')
+  await editor.locator('[data-testid="wb-active-leave-type"]').fill('病假')
+  await editor.locator('[data-testid="wb-active-reason"]').fill('侧栏修改后的销假记录缘由')
+  await editor.locator('[data-testid="wb-active-approver"]').fill('编辑老师')
+  await editor.locator('[data-testid="wb-active-comment"]').fill('编辑后的审批意见')
+
+  // 提交时间也可改：打开原版整十分钟弹层，选中本月另一天并确认。
+  const createdInput = editor.locator('[data-testid="wb-active-created"]')
+  const createdBefore = await createdInput.inputValue()
+  await createdInput.click()
+  let popup = page.locator('[data-testid="laydate-popup"]')
+  await expect(popup).toBeVisible()
+  await popup.locator('.dtp-day:not(.is-outside):not(.is-selected):not(:disabled)').first().click()
+  await popup.locator('[data-testid="laydate-confirm"]').click()
+  await expect(popup).toHaveCount(0)
+  await expect(createdInput).not.toHaveValue(createdBefore)
+
+  // 暗色侧栏日期框不得被 Layui 全局白底样式串色；弹层 fixed 且限制在侧栏宽度内。
+  const startInput = editor.locator('[data-testid="wb-active-start"]')
+  const startBefore = await startInput.inputValue()
+  await startInput.click()
+  popup = page.locator('[data-testid="laydate-popup"]')
+  await expect(popup).toBeVisible()
+  const overlayPosition = await popup.evaluate((element) => getComputedStyle(element).position)
+  const style = await popup.locator('.layui-laydate.laydate-dtp').evaluate((element) => {
+    const style = getComputedStyle(element)
+    const rect = element.getBoundingClientRect()
+    return { background: style.backgroundColor, left: rect.left, right: rect.right }
+  })
+  expect(overlayPosition).toBe('fixed')
+  expect(style.background).toBe('rgb(45, 49, 50)')
+  expect(style.left).toBeGreaterThanOrEqual(0)
+  expect(style.right).toBeLessThanOrEqual(380)
+  await expect(popup.locator('.dtp-options--minutes .dtp-option')).toHaveText(['00', '10', '20', '30', '40', '50'])
+  await popup.locator('.dtp-day:not(.is-outside):not(.is-selected):not(:disabled)').first().click()
+  await popup.locator('[data-testid="laydate-confirm"]').click()
+  await expect(startInput).not.toHaveValue(startBefore)
+  await expect(startInput).not.toHaveCSS('background-color', 'rgb(255, 255, 255)')
+
+  // 证明：可切换上传/未上传状态并填写文件名，卡片随编辑即时更新。
+  await editor.locator('[data-testid="wb-active-evidence-status"]').selectOption('required')
+  await expect(page.locator('[data-testid="record-card"]').nth(1).locator('[data-testid="record-proof-status"]')).toHaveText('需要但还未上传')
+  await editor.locator('[data-testid="wb-active-evidence-status"]').selectOption('uploaded')
+  await editor.locator('[data-testid="wb-active-evidence-name"]').fill('侧栏证明.png')
+  await expect(page.locator('[data-testid="record-card"]').nth(1).locator('[data-testid="record-proof-link"]')).toHaveText('侧栏证明.png')
+
+  // 状态徽标改为逾期已销假，并补上销假时间。
+  await editor.locator('[data-testid="wb-active-status"]').selectOption('6')
+  await expect(page.locator('[data-testid="record-card"]').nth(1).locator('[data-testid="record-status-badge"]')).toHaveText('逾期已销假')
+  const reportInput = editor.locator('[data-testid="wb-active-report-time"]')
+  await reportInput.click()
+  popup = page.locator('[data-testid="laydate-popup"]')
+  await popup.locator('.dtp-day:not(.is-outside):not(.is-selected):not(:disabled)').first().click()
+  await popup.locator('.dtp-options--hours .dtp-option:not(:disabled):not(.is-selected)').first().click()
+  await popup.locator('.dtp-options--minutes .dtp-option:not(:disabled):not(.is-selected)').first().click()
+  await popup.locator('[data-testid="laydate-confirm"]').click()
+  await expect(page.locator('[data-testid="record-card"]').nth(1).locator('[data-testid="record-report-time"]')).toBeVisible()
+
+  await expect(card.locator('[data-testid="record-leave-number"]')).toHaveText('No.337299')
+  await expect(card.locator('[data-testid="record-student-class"]')).toHaveText('2024级软件工程1班')
+  await expect(card.locator('[data-testid="record-student-number"]')).toHaveText('20260001')
+  await expect(card.locator('[data-testid="record-student-phone"]')).toHaveText('13800000000')
+  await expect(card.locator('[data-testid="record-reason"]')).toHaveText('侧栏修改后的销假记录缘由')
+  await expect(card.locator('[data-testid="record-approver-name"]')).toHaveText('编辑老师')
+  await expect(card.locator('[data-testid="record-approval-comment"]')).toHaveText('编辑后的审批意见')
+  await expect(card.locator('[data-testid="record-actions"]')).toHaveCount(0)
   expect(errors).toEqual([])
 })

@@ -5,14 +5,15 @@ import { X } from 'lucide-vue-next'
 const props = withDefaults(
   defineProps<{
     open: boolean
-    title: string
+    title?: string
     subtitle?: string
     size?: 'sm' | 'md' | 'lg'
     variant?: string
+    bare?: boolean
     closeOnBackdrop?: boolean
     dismissible?: boolean
   }>(),
-  { subtitle: '', size: 'md', variant: '', closeOnBackdrop: true, dismissible: true },
+  { title: '', subtitle: '', size: 'md', variant: '', bare: false, closeOnBackdrop: true, dismissible: true },
 )
 const emit = defineEmits<{ close: [] }>()
 
@@ -138,10 +139,11 @@ onBeforeUnmount(() => release(false))
         :class="[`modal-panel--${size}`, variant ? `modal-panel--${variant}` : '']"
         role="dialog"
         aria-modal="true"
-        :aria-labelledby="titleId"
+        :aria-labelledby="bare ? undefined : titleId"
+        :aria-label="bare ? title || '弹窗' : undefined"
         tabindex="-1"
       >
-        <header class="modal-head">
+        <header v-if="!bare" class="modal-head">
           <div class="modal-heading">
             <h2 :id="titleId" class="modal-title">{{ title }}</h2>
             <p v-if="subtitle" class="modal-subtitle">{{ subtitle }}</p>

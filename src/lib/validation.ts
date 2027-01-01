@@ -21,25 +21,17 @@ export function validateApplyDraft(draft: ApplyDraft, config: ApplyConfig, now: 
 
   const start = draft.startTime ? parseDateTime(draft.startTime) : null
   const end = draft.endTime ? parseDateTime(draft.endTime) : null
-  let startOk = true
   if (!draft.startTime) {
     errors.startTime = '请选择开始时间。'
-    startOk = false
   } else if (!start) {
     errors.startTime = '开始时间格式无效，请重新选择。'
-    startOk = false
   } else if (start.getTime() < floorToMinute(now).getTime()) {
     errors.startTime = '开始时间不能早于当前时间。'
-    startOk = false
   }
 
   if (type?.special) {
     const renewal = config.renewalOptions.find((item) => item.id === draft.renewalId)
-    if (!renewal) {
-      errors.renewalId = '请选择需要续假的记录。'
-    } else if (startOk && draft.startTime && start && parseDateTime(renewal.endTime)?.getTime() !== start.getTime()) {
-      errors.startTime = '续假的开始时间需与所选记录的截止时间一致。'
-    }
+    if (!renewal) errors.renewalId = '请选择需要续假的记录。'
   }
 
   if (!draft.endTime) {

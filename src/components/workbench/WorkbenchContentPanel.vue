@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue'
 import ApplyConfigPanel from '../apply/ApplyConfigPanel.vue'
 import ConfirmDialog from '../ui/ConfirmDialog.vue'
-import { ChevronDown, Download, Megaphone, Pencil, RotateCcw, SlidersHorizontal, Upload, UserRound } from 'lucide-vue-next'
+import { ChevronDown, Download, FileText, Megaphone, RotateCcw, SlidersHorizontal, Upload, UserRound } from 'lucide-vue-next'
+import DateTimePicker from '../ui/DateTimePicker.vue'
 import { createAvatarDataUrl } from '../../lib/image'
+import { EVIDENCE_STATUS_META, EVIDENCE_STATUS_OPTIONS, LEAVE_STATUS_META, LEAVE_STATUS_OPTIONS } from '../../lib/leave-meta'
 import { useLeaveStore } from '../../stores/leave'
 import { useToast } from '../../composables/useToast'
 import { downloadStateBackup } from '../../lib/export'
@@ -14,6 +16,29 @@ import { exportRatio } from '../../composables/useExportRatio'
 const store = useLeaveStore()
 const { pushToast } = useToast()
 const avatar = computed(() => store.state.avatar)
+const activeRecord = computed(
+  () => store.state.records.find((item) => item.id === store.activeRecordId) ?? store.state.records[0] ?? null,
+)
+const openDateKey = ref<'start' | 'end' | 'created' | 'report' | ''>('')
+function setCreatedAt(value: string): void {
+  if (activeRecord.value) activeRecord.value.createdAt = value
+  openDateKey.value = ''
+}
+function setReportTime(value: string): void {
+  if (activeRecord.value) activeRecord.value.reportTime = value
+  openDateKey.value = ''
+}
+function setStartTime(value: string): void {
+  if (activeRecord.value) activeRecord.value.startTime = value
+  openDateKey.value = ''
+}
+function setEndTime(value: string): void {
+  if (activeRecord.value) activeRecord.value.endTime = value
+  openDateKey.value = ''
+}
+function selectActiveRecord(event: Event): void {
+  store.setActiveRecord((event.target as HTMLSelectElement).value)
+}
 const initial = computed(() => avatarInitial(store.state.account.displayName))
 const avatarPreviewStyle = computed(() => {
   if (avatar.value.dataUrl) {
@@ -138,10 +163,6 @@ async function confirmReset(): Promise<void> {
 
 <template>
   <div class="wbx" data-testid="wb-content-panel">
-    <p class="wbx-lead">
-      <Pencil :size="13" />所有修改即时保存，并实时同步到右侧手机预览；也可以直接在预览里点击修改姓名、时间、类型、批假人和缘由。
-    </p>
-
     <details class="wbx-group" open>
       <summary class="wbx-summary">
         <span><UserRound :size="14" />账户与头像</span>
@@ -157,7 +178,6 @@ async function confirmReset(): Promise<void> {
               <span class="wbx-label">头像色相 <em>{{ avatar.hue }}°</em></span>
               <input v-model.number="avatar.hue" class="wbx-range" type="range" min="0" max="359" step="1" data-testid="wb-avatar-hue" aria-label="头像色相" />
             </label>
-            <p class="wbx-hint">未上传头像时，首字自动取「姓名」的第一个字并实时更新。</p>
           </div>
         </div>
         <div class="wbx-avatar-actions">
@@ -213,6 +233,147 @@ async function confirmReset(): Promise<void> {
       </div>
     </details>
 
+    <details class="wbx-group" data-testid="wb-record-editor">
+      <summary class="wbx-summary">
+        <span><FileText :size="14" />当前销假记录</span>
+        <ChevronDown :size="14" class="wbx-chev" />
+      </summary>
+      <div v-if="activeRecord" class="wbx-group-body">
+        <label class="wbx-field">
+          <span class="wbx-label">选择记录</span>
+          <select class="wbx-select" :value="activeRecord.id" data-testid="wb-record-select" @change="selectActiveRecord">
+            <option v-for="record in store.state.records" :key="record.id" :value="record.id">
+              No.{{ record.leaveNumber }} · {{ LEAVE_STATUS_META[record.status]?.label ?? '未知状态' }}
+            </option>
+          </select>
+        </label>
+        <div class="wbx-grid-2">
+          <label class="wbx-field">
+            <span class="wbx-label">假务编号</span>
+            <input v-model="activeRecord.leaveNumber" class="wbx-input" type="text" maxlength="12" data-testid="wb-active-leave-number" />
+          </label>
+          <label class="wbx-field">
+            <span class="wbx-label">申请状态</span>
+            <select v-model.number="activeRecord.status" class="wbx-select" data-testid="wb-active-status">
+              <option v-for="status in LEAVE_STATUS_OPTIONS" :key="status" :value="status">{{ LEAVE_STATUS_META[status].label }}</option>
+            </select>
+          </label>
+        </div>
+        <label class="wbx-field">
+          <span class="wbx-label">提交时间（整 10 分钟）</span>
+          <DateTimePicker
+            :open="openDateKey === 'created'"
+            :model-value="activeRecord.createdAt"
+            title="提交时间"
+            placeholder="请选择提交时间"
+            data-testid="wb-active-created"
+            @update:model-value="setCreatedAt"
+            @close="openDateKey = ''"
+          />
+        </label>
+        <div class="wbx-grid-2">
+          <label class="wbx-field">
+            <span class="wbx-label">请假人</span>
+            <input v-model="activeRecord.student.name" class="wbx-input" type="text" maxlength="30" data-testid="wb-active-student-name" />
+          </label>
+          <label class="wbx-field">
+            <span class="wbx-label">请假类型</span>
+            <input v-model="activeRecord.leaveType" class="wbx-input" type="text" maxlength="30" data-testid="wb-active-leave-type" />
+          </label>
+        </div>
+        <label class="wbx-field">
+          <span class="wbx-label">专业班级</span>
+          <input v-model="activeRecord.student.gradeMajorClass" class="wbx-input" type="text" maxlength="60" data-testid="wb-active-class" />
+        </label>
+        <div class="wbx-grid-2">
+          <label class="wbx-field">
+            <span class="wbx-label">学号</span>
+            <input v-model="activeRecord.student.studentNumber" class="wbx-input" type="text" maxlength="24" data-testid="wb-active-number" />
+          </label>
+          <label class="wbx-field">
+            <span class="wbx-label">手机号</span>
+            <input v-model="activeRecord.student.phone" class="wbx-input" type="tel" maxlength="20" data-testid="wb-active-phone" />
+          </label>
+        </div>
+        <label class="wbx-field">
+          <span class="wbx-label">开始时间（整 10 分钟）</span>
+          <DateTimePicker
+            :open="openDateKey === 'start'"
+            :model-value="activeRecord.startTime"
+            title="开始时间"
+            placeholder="请选择开始时间"
+            data-testid="wb-active-start"
+            @update:model-value="setStartTime"
+            @close="openDateKey = ''"
+          />
+        </label>
+        <label class="wbx-field">
+          <span class="wbx-label">截止时间（整 10 分钟）</span>
+          <DateTimePicker
+            :open="openDateKey === 'end'"
+            :model-value="activeRecord.endTime"
+            title="截止时间"
+            placeholder="请选择截止时间"
+            data-testid="wb-active-end"
+            @update:model-value="setEndTime"
+            @close="openDateKey = ''"
+          />
+        </label>
+        <label class="wbx-field">
+          <span class="wbx-label">请假缘由</span>
+          <textarea v-model="activeRecord.reason" class="wbx-textarea" rows="2" maxlength="500" data-testid="wb-active-reason"></textarea>
+        </label>
+        <div class="wbx-grid-2">
+          <label class="wbx-field">
+            <span class="wbx-label">相关证明</span>
+            <select v-model="activeRecord.evidenceStatus" class="wbx-select" data-testid="wb-active-evidence-status">
+              <option v-for="status in EVIDENCE_STATUS_OPTIONS" :key="status" :value="status">{{ EVIDENCE_STATUS_META[status].label }}</option>
+            </select>
+          </label>
+          <label class="wbx-field">
+            <span class="wbx-label">证明文件名（上传后显示）</span>
+            <input v-model="activeRecord.evidenceName" class="wbx-input" type="text" maxlength="120" data-testid="wb-active-evidence-name" />
+          </label>
+        </div>
+        <template v-if="activeRecord.approvers[0]">
+          <label class="wbx-field">
+            <span class="wbx-label">批假人</span>
+            <input v-model="activeRecord.approvers[0].name" class="wbx-input" type="text" maxlength="30" data-testid="wb-active-approver" />
+          </label>
+          <label class="wbx-field">
+            <span class="wbx-label">审批意见</span>
+            <input v-model="activeRecord.approvers[0].comment" class="wbx-input" type="text" maxlength="120" data-testid="wb-active-comment" />
+          </label>
+          <label class="wbx-field wbx-check-field">
+            <span class="wbx-label">该步审批已通过</span>
+            <span class="wbx-check-row">
+              <input v-model="activeRecord.approvers[0].approved" type="checkbox" data-testid="wb-active-approved" />
+              <span>{{ activeRecord.approvers[0].approved ? '已通过' : '待审批' }}</span>
+            </span>
+          </label>
+        </template>
+        <label class="wbx-field">
+          <span class="wbx-label">销假时间（正常/逾期已销假时显示）</span>
+          <DateTimePicker
+            :open="openDateKey === 'report'"
+            :model-value="activeRecord.reportTime"
+            title="销假时间"
+            placeholder="未销假可留空"
+            data-testid="wb-active-report-time"
+            @update:model-value="setReportTime"
+            @close="openDateKey = ''"
+          />
+        </label>
+        <label class="wbx-field">
+          <span class="wbx-label">逾期原因{{ activeRecord.status === 5 ? '（销假时必填）' : '' }}</span>
+          <textarea v-model="activeRecord.reportComment" class="wbx-textarea" rows="2" maxlength="500" data-testid="wb-active-overdue-reason"></textarea>
+        </label>
+      </div>
+      <div v-else class="wbx-group-body">
+        <p class="wbx-hint">暂无销假记录。</p>
+      </div>
+    </details>
+
     <details class="wbx-group">
       <summary class="wbx-summary">
         <span><Megaphone :size="14" />请假类型与批假人</span>
@@ -229,13 +390,6 @@ async function confirmReset(): Promise<void> {
         <ChevronDown :size="14" class="wbx-chev" />
       </summary>
       <div class="wbx-group-body">
-        <label class="wbx-field wbx-check-field">
-          <span class="wbx-label">账户页 · 消息推送开关</span>
-          <span class="wbx-check-row">
-            <input v-model="store.state.account.pushEnabled" type="checkbox" data-testid="wb-push-enabled" />
-            <span>{{ store.state.account.pushEnabled ? '已开启' : '未开启' }}</span>
-          </span>
-        </label>
         <label class="wbx-field">
           <span class="wbx-label">请假页提示横幅</span>
           <textarea v-model="store.state.applyConfig.notice" class="wbx-textarea" rows="2" maxlength="500" data-testid="wb-apply-notice"></textarea>
@@ -247,10 +401,6 @@ async function confirmReset(): Promise<void> {
         <label class="wbx-field">
           <span class="wbx-label">销假页提示横幅</span>
           <textarea v-model="store.state.recordsNotice" class="wbx-textarea" rows="2" maxlength="500" data-testid="wb-records-notice"></textarea>
-        </label>
-        <label class="wbx-field">
-          <span class="wbx-label">绑定页提示横幅</span>
-          <textarea v-model="store.state.registerNotice" class="wbx-textarea" rows="3" maxlength="1000" data-testid="wb-register-notice"></textarea>
         </label>
         <label class="wbx-field">
           <span class="wbx-label">截图导出倍率</span>
@@ -284,7 +434,6 @@ async function confirmReset(): Promise<void> {
         </div>
         <p v-if="backupMessage" class="wbx-hint" role="status" data-testid="wb-backup-message">{{ backupMessage }}</p>
         <p v-if="backupError" class="wbx-error" role="alert" data-testid="wb-backup-error">{{ backupError }}</p>
-        <p class="wbx-hint">JSON 备份仅包含页面文字、记录与缩略图元数据；原始证明图片与头像仍只保存在当前浏览器。</p>
       </div>
     </details>
 
@@ -303,8 +452,6 @@ async function confirmReset(): Promise<void> {
 
 <style scoped>
 .wbx { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.wbx-lead { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text-muted); font-size: 11px; line-height: 1.6; }
-.wbx-lead > svg { flex: none; margin-top: 2px; color: var(--text-muted); }
 .wbx-group { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
 .wbx-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 8px 10px; color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; list-style: none; user-select: none; }
 .wbx-summary::-webkit-details-marker { display: none; }
@@ -340,4 +487,20 @@ async function confirmReset(): Promise<void> {
 .wbx-mini-btn.danger { color: var(--danger-strong); }
 .wbx-mini-btn.danger:hover { border-color: var(--danger); background: transparent; }
 .wbx-mini-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.wbx :deep(.datetime-field) { width: 100%; min-width: 0; }
+.wbx :deep(.datetime-input) {
+  width: 100%;
+  min-height: 34px;
+  height: 34px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  font-size: 12.5px;
+  line-height: 1.5;
+  box-shadow: none;
+}
+.wbx :deep(.datetime-input::placeholder) { color: var(--text-faint) !important; }
+.wbx :deep(.datetime-input:focus) { border-color: var(--primary); }
 </style>

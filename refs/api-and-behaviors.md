@@ -2,7 +2,7 @@
 
 > **仅作静态研读记录，不是可执行调用指南。** 本项目不会向 `studqj.henau.edu.cn` 发送任何请求；尤其不会提交请假、销假、上传、撤回、主题修改或退出登录等写操作。以下路径来自离线页面内联脚本。
 >
-> **当前实现提醒（2026-12-31 产品级精简后）**：销假页已改为 4 张静态示例卡片，不再提供展开详情、上传证明、撤回申请、立即销假或分页，下文对应流程为早期完整版记录；记录 CRUD 编辑面板已从侧栏移除。JSON 备份/导入/重置改在「内容编辑 › 高级选项」中完成，导入经 `validateState` 校验后由确认弹窗触发 `store.importState`，不再有独立的“本地数据与配置”弹窗。截图导出仅保留整页长图（默认 2×，可在高级选项切 1×/3×），文件名为 `henau-leave-<page>-<w>x<h>@<ratio>x-<yyyyMMdd-HHmmss>.<ext>`；账户字段已移除 `wechatId`、备份中旧字段被忽略，头像首字由姓名实时派生。
+> **当前实现提醒（2027-01-01 复核后）**：本地仅保留 `/apply`、`/records` 与 404 路由；上游账户设置/绑定页只作历史参考，已无本地实现。销假页按第 3–4 节恢复卡片摘要、展开详情、上传证明、撤回申请、立即销假与分页，全部在本地闭环。续假选择自动回填开始时间但不禁用或锁定开始时间；开始/截止下限均为当前时间。记录 CRUD 编辑面板已并入侧栏「当前销假记录」（单条切换编辑，编号不可改）。JSON 备份/导入/重置位于「内容编辑 › 高级选项」，导入经 `validateState` 校验后由确认弹窗触发 `store.importState`。截图导出仅保留整页长图（默认 2×，可在高级选项切 1×/3×），文件名为 `henau-leave-<page>-<w>x<h>@<ratio>x-<yyyyMMdd-HHmmss>.<ext>`；账户字段不含 `wechatId`，头像首字由姓名实时派生。
 
 ## 1. 上游请求契约（只读记录）
 
@@ -186,16 +186,15 @@ report_time, report_comment
 - 运行模式只有**纯本地**一种：源码中不存在 `fetch`/XHR/WebSocket 调用，也不代理上游接口。`refs` 中记录的上游路径只用于解释字段和行为来源；任何提交、上传、销假、撤回、主题切换、绑定都只修改浏览器本地状态并持久化。
 - **写操作全部在本地闭环**：
   - 提交申请（`submitApplication`）：`validateApplyDraft` 全部通过后生成记录；`leaveNumber` 由 `nextLeaveNumber(records, now)` 随机生成 6 位编号（避开现存编号及抓包观测值 337297，范围 337298–999999；写满时提交报错并拒绝覆盖）；`status=0`（待批准）；时长由起止时间计算；批假人转为一条 `approved: false` 的审批步骤；草稿中的证明元数据迁移到新记录 `evidenceByKey[rec.id]` 并同步 `evidenceStatus='uploaded'` / `evidenceName` / `evidenceId`，随后清空草稿和 `evidenceByKey.apply`；保留表单默认值/类型/批假人。
-  - 销假页已精简为只读静态示例：不再提供立即销假、撤回申请、卡片上传证明、展开详情或分页；`reportRecord` / `withdrawRecord` / 记录 CRUD 等旧动作与弹窗组件已移除。
+  - 销假页在本地完整闭环：卡片展开详情、分页（每页 6 条）、上传证明（≤16MB 图片）、撤回申请（仅待批准）、立即销假（已批准未销假 → 正常销假；逾期未销假须先填逾期原因 → 逾期已销假）。销假时间由整 10 分钟 `DateTimePicker` 选择；证明图与缩略图写入 IndexedDB / store；`reportRecord` / `withdrawRecord` 仅修改本地状态并持久化。
   - 申请草稿中的证明支持选择、校验、预览、删除与重传，写入 `evidenceByKey.apply` 与 IndexedDB；提交时迁移到新记录。
 - **状态标签与徽标色**（`src/lib/leave-meta.ts`，`LEAVE_STATUS_META`）：0 待批准 blue `#0080E0`；1 已撤回 green；2 已驳回 red `#D00000`；3 已批准未销假 orange `#c09020`；4 正常销假 green；5 逾期未销假 red；6 逾期已销假 red；7 已截止 red；8 已续假 green。证明状态：`none` 未上传、`required` 需要但还未上传、`uploaded` 已上传、`reviewed` 已审核。
-- **记录页只读展示**：`RecordCard.vue` 只显示编号、状态徽标与开始/截止时间；`RecordsPage.vue` 固定展示前 4 条示例记录，无操作按钮、无需状态判定函数。
+- **记录页交互**：`RecordCard.vue` 展示开始/截止摘要与状态徽标，点击头部展开详情（字段顺序见 `refs/pages-and-routes.md` §4），按状态提供上传证明/撤回申请/立即销假；`RecordsPage.vue` 负责分页、证明预览、确认弹窗与本地动作调用。
 
 ### 7.2 表单校验（`src/lib/validation.ts`）
 
-- 申请（`validateApplyDraft`）：姓名必填且不超过 40 字符；请假类型必须存在；开始时间必填、格式有效且不早于当前时间，类型 `special=true` 时必须选择续假条目且开始时间需等于该条目的截止时间；截止时间必填、格式有效且晚于开始时间；批假人必填且存在；请假缘由必填且不超过 1000 字符。返回字段级错误并以 `.leave-field-error` 提示显示在对应控件下方（时间与下拉错误由控件内联呈现）。
-- 绑定（`BindPage.vue` 内校验）：姓名必填且不超过 30 个字符；学号必填并匹配 `^[A-Za-z0-9-]{4,24}$`；身份证号为选填，填写时只检查 `^(\d{15}|\d{17}[\dXx])$`；手机号必填并匹配 `^1[3-9]\d{9}$`。身份证号**只用于本次前端校验，不传 store、不写入 localStorage/IndexedDB**，提交成功即清空输入。
-- 绑定只更新 `account.displayName/studentNumber/phone`、按当前时间写 `bindTime`，保留专业班级/账户角色等本地示例信息，并同步当前申请草稿的姓名（微信号字段已移除）。
+- 申请（`validateApplyDraft`）：姓名必填且不超过 40 字符；请假类型必须存在；开始时间必填、格式有效且不早于当前时间；类型 `special=true` 时必须选择续假条目（不再强制开始时间等于续假截止时间）；截止时间必填、格式有效且晚于开始时间；批假人必填且存在；请假缘由必填且不超过 1000 字符。返回字段级错误并以 `.leave-field-error` 提示显示在对应控件下方（时间与下拉错误由控件内联呈现）。
+- 绑定校验（原 `BindPage.vue`，本地路由已下线）：姓名必填且不超过 30 个字符；学号必填并匹配 `^[A-Za-z0-9-]{4,24}$`；身份证号为选填，填写时只检查 `^(\d{15}|\d{17}[\dXx])$`；手机号必填并匹配 `^1[3-9]\d{9}$`。身份证号**只用于当次前端校验，不传 store、不写入 localStorage/IndexedDB**。
 
 ### 7.3 上传证明链路（`src/lib/evidence-file.ts`、`src/lib/evidence-db.ts`、`src/components/EvidenceUploader.vue`）
 
@@ -208,19 +207,20 @@ report_time, report_comment
 
 - `localStorage` 键：`henau-leave:v1:state`（`STORAGE_KEY`，`src/lib/storage.ts`）；`indexedDB` 库：`henau-leave-evidence`，store：`files`。存储状态包含 `schemaVersion`、`theme`、`account`、`avatar`、`registerNotice`、`recordsNotice`、`applyConfig`、`applyDraft`、`evidenceByKey`、`records`（旧备份中的 `editMode` 兼容字段会被忽略，不再写入新状态）。`previewDataUrl` 只接受 PNG/JPEG/WebP/GIF/BMP 的 base64 data URL。
 - **JSON 导出/导入**统一收在侧栏「内容编辑 › 高级选项」：`serializeBackup` 输出格式化后的完整状态 JSON（含证据缩略图 `previewDataUrl`，**不含**完整上传原图二进制；原始 Blob 留在 IndexedDB）。过旧的 `schemaVersion`、缺失/类型错误字段、未知枚举、不合法的记录编号、超过 2MB 的导入文件均拒绝并给出具体错误；校验通过后先展示摘要，确认后调用 `store.importState(next)`，替换状态并只清理“旧状态引用但新状态不再引用”的证据 blob，由持久化监听写回 `localStorage` 并提示导入成功，不刷新整页。
-- **恢复默认数据**位于同一「高级选项」中：经 `ConfirmDialog` 二次确认后调用 `store.resetAll()`，替换为默认状态并清理全部旧证据 blob，状态恢复为 `createDefaultState()`（暗色、默认示例账户、默认申请配置、9 条示例记录；销假页仅展示前 4 条），持久化写回 `localStorage` 并给出工作台级提示。
+- **恢复默认数据**位于同一「高级选项」中：经 `ConfirmDialog` 二次确认后调用 `store.resetAll()`，替换为默认状态并清理全部旧证据 blob，状态恢复为 `createDefaultState()`（暗色、默认示例账户、默认申请配置、9 条示例记录；销假页每页 6 条），持久化写回 `localStorage` 并给出工作台级提示。
 - 主题切换（`setTheme`）写 store 与 `localStorage`；`ResolvedTheme`：`dark` 恒暗、`light` 恒亮、`auto` 按 `matchMedia('(prefers-color-scheme: dark)')` 并监听变化；`App.vue` 同步 `document.documentElement.dataset.theme`，只影响预览内样式，侧栏与弹窗由同一主题令牌驱动。
 
 ### 7.5 日期时间选择器
 
 - 输入值统一为 `YYYY-MM-DD HH:mm`（24 小时制、两位月日时分、无秒）；最小粒度 10 分钟：分钟列仅 `00/10/20/30/40/50`，小时 00–23 全部列出；同一天早于当前时刻（或配置最小值）的单元格禁用；`确定` 在未选完整日期或时间无效时禁用；`取消`/点击外部/Escape 关闭且不改值。弹层无独立“此刻”自定义文案，保持原版 Laydate 的标题行、当前值与日历/时间双栏外观。
-- 提交/续假选择联动：请假类型切到 `special=true` 时自动选首条续假选项并把草稿开始时间同步为该续假条目的 `endTime`（`syncRenewalStart`），保证续假时间衔接；切回普通类型清空 `renewalId` 并恢复可用日期范围。
+- 提交/续假选择联动：请假类型切到 `special=true` 时自动选首条续假选项并把草稿开始时间回填为该续假条目的 `endTime`（`syncRenewalStart`）；开始时间仍可点击改选；切回普通类型时隐藏续假条目，续假判断只由 `leaveType.special` 决定。
 
-### 7.6 销假记录页（只读静态示例）
+### 7.6 销假记录页（本地完整闭环）
 
-- `RecordsPage.vue` 只渲染 `store.state.records.slice(0, 4)` 的原版卡片与状态徽标；无分页、无展开详情、无上传/撤回/立即销假按钮。
-- `RecordCard.vue` 只显示编号、状态徽标与开始/截止时间；不会修改 store。
-- 任何页面不请求上游；提交、上传、绑定、主题切换与内容编辑都在本地 store / IndexedDB 内完成，可离线运行。
+- `RecordsPage.vue` 渲染提示横幅（非空时）、每页 6 条的原版卡片与 `layui-laypage` 分页条；支持展开详情、上传证明、证明预览、撤回申请、立即销假。
+- `RecordCard.vue` 按 `refs/pages-and-routes.md` §4 字段顺序展示摘要与展开详情；开始/截止两行与状态徽标常驻，详情包含编号、提交时间、请假人、专业班级、学号、手机号、开始/截止、时长、类型、缘由（独立标题行、正文首行缩进 2em）、证明、逾期次数、审批人/意见、销假时间与逾期原因。操作按钮 `上传证明`、`撤回申请`、`立即销假` 只在对应状态出现。
+- 销假/撤回均弹本地确认框，确认后只修改本地 store，不向上游发送请求。
+- 任何页面不请求上游；提交、上传、主题切换、内容编辑与销假均在本地 store / IndexedDB 内完成，可离线运行。
 
 ## 8. 侧栏编辑、纯本地导出与体验收口
 

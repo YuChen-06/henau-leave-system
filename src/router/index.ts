@@ -18,18 +18,6 @@ const router = createRouter({
       meta: { title: '销假' },
     },
     {
-      path: '/account',
-      name: 'account',
-      component: () => import('../pages/AccountPage.vue'),
-      meta: { title: '账户设置' },
-    },
-    {
-      path: '/bind',
-      name: 'bind',
-      component: () => import('../pages/BindPage.vue'),
-      meta: { title: '账户绑定' },
-    },
-    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('../pages/NotFoundPage.vue'),

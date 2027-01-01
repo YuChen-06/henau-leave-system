@@ -2,7 +2,7 @@
 
 > 依据：2026-12-31 只读留存的 LeaveSystem v1.2.1 上游页面快照与旧课本机代理源码。所有真实姓名、学号、电话、头像地址、凭证与审批人姓名均已剔除；本文只保留结构与行为。快照只用于研究，不是运行时依赖。
 >
-> **当前实现提醒（2026-12-31 产品级精简后）**：请假页姓名与批假人已可直接在手机预览中编辑（`#stu_name` 不再只读；批假人 `LayuiSelect` 支持输入自定义「姓名 (天数范围)」）。销假页 `/records` 只保留 4 张静态示例卡片（编号、状态徽标、开始/截止两行，无展开/按钮/分页）；账户页移除「微信号」行，剩姓名、学号、专业班级、手机号、账户角色、绑定时间六行；侧栏底部备份栏移除，JSON 备份/导入/重置与导出倍率收进「高级选项」。下文描述的上游完整交互与本项目早期完整实现作为背景保留。
+> **当前实现提醒（2027-01-01 复核后）**：本地路由仅保留 `/apply`、`/records` 与 404；顶栏只渲染请假/销假两项和头像标记，不渲染上游的账户设置/更改绑定下拉菜单。上游账户设置与账户绑定页仅作为历史参考保留在本文，不再提供对应本地页面。请假页姓名与批假人可直接在手机预览中编辑（`#stu_name` 不再只读；批假人 `LayuiSelect` 支持输入自定义「姓名 (天数范围)」）。销假页按第 4 节展示卡片摘要、展开详情、状态操作与分页（每页 6 条），并恢复续假条目的开始时间自动回填（开始时间仍可改选）。侧栏 JSON 备份/导入/重置与导出倍率收进「高级选项」，另提供单条「当前销假记录」编辑。下文描述的上游完整流程作为行为参考保留。
 
 ## 1. 上游路由
 
@@ -40,7 +40,7 @@
 
 - 左侧两项是「请假」「销假」，当前页加 `layui-this`，对应下划线指示条。
 - 「销假」文字后跟 `.layui-badge-dot` 红点；它是静态标记，不表示未读数量。
-- 右侧为头像下拉，挂载到 `body`（`lay-unselect`），菜单含「账户设置」与「更改绑定」。账户设置页给右侧项也加 `layui-this`。
+- 右侧为头像下拉，挂载到 `body`（`lay-unselect`），菜单含「账户设置」与「更改绑定」。账户设置页给右侧项也加 `layui-this`。**当前本地实现仅保留左侧两项与右侧头像标记，不渲染账户下拉菜单，也不提供账户设置/绑定路由。**
 - 旧页面直接使用外部微信头像 URL；本地复刻改用本地生成的 SVG/首字母头像，不请求微信 CDN。
 - 顶栏不是固定定位；页面滚动时随内容滚走。本地复刻保留该信息架构，但改为移动优先的响应式顶栏。
 
@@ -212,14 +212,13 @@ form.layui-form.layui-form-pane
 - 直接访问 `/` 时，宽屏显示桌面设备实验台（iframe 内加载 `?embed=1#/…`）；窄屏/真机自动无壳全屏进入应用。
 - iframe 内带 `?embed=1`，应用本身不再嵌套壳子。
 
-## 8. 本地复刻实现对照（2026-12-31 纠偏后）
+## 8. 本地复刻实现对照（2027-01-01 复核后）
 
-- **路由**：`/apply`（默认重定向）、`/records`、`/account`、`/bind`、`/:pathMatch(.*)*`（404）。路由切换只替换 `.app-main` 内页面并滚回顶部，保留 `.app-viewport` 作为所有页面的共同容器。
+- **路由**：`/apply`（默认重定向）、`/records`、`/:pathMatch(.*)*`（404）。`/account`、`/bind` 已下线为 404；路由切换只替换 `.app-main` 内页面并滚回顶部，保留 `.app-viewport` 作为所有页面的共同容器。
 - **外壳**：`App.vue` 将 `.app-viewport` 交给 `DeviceWorkbench` 的 slot；桌面时位于 `.device-frame > .device-viewport` 内，窄屏时位于全屏分支。路由切换不重建 `.app-viewport`，因此导航栏保持常驻。
-- **AppHeader**：`header.classic-header > ul.layui-nav.app-classic-nav`；左起“请假”“销假”（`layui-this` 仅当前页）、右侧 `.float_right.nav-account`（头像 `span.layui-nav-img.nav-avatar` 为纯色首字 + `span.layui-nav-more` 小三角）。`dl.layui-nav-child.nav-account-menu` 含“账户设置”“更改绑定”（`RouterLink` `/account`、`/bind`）。在 `/account` 时头像项同样有 `layui-this` 及 `#7bc5ae` 底部 5px 细条；激活条不再涂满整个 tab。点击外部、Tab 失焦与 Escape 关闭下拉。
-- **ApplyPage**（`src/pages/ApplyPage.vue`，根 `.layui-container.leave-page.apply-classic`）顺序：提示横幅 `blockquote.layui-elem-quote.layui-quote-nm` → 表单 `form.layui-form.layui-form-pane.leave-form`：姓名（`#stu_name` readonly，值来自账户）→ 开始时间 → 截止时间 → 请假类型（LayuiSelect）→ 病假续假条目（`#renewal_div`，仅特殊类型显示）→ 批假人 → 请假缘由（`.layui-form-item.layui-form-text`，label 占顶行全宽，`textarea#leave_comment` 在下方全宽）→ 上传按钮 + `#progress_div` → `#submit` 立即提交 / `#reset.layui-btn-primary` 重置。无 `releave_div`，无页内配置面板或编辑入口。时间字段是普通 `layui-input` 外观（无图标、无辅助字），点击弹出 Laydate 风格面板。
+- **AppHeader**：`header.classic-header > ul.layui-nav.app-classic-nav`；左起“请假”“销假”（`layui-this` 仅当前页）、右侧 `.float_right.nav-account`（头像 `span.layui-nav-img.nav-avatar` 为纯色首字或上传头像 + `span.layui-nav-more` 小三角）。不渲染账户下拉菜单，头像触发器无跳转；激活条是贴底 `#7bc5ae` 5px 细条。
+- **ApplyPage**（`src/pages/ApplyPage.vue`，根 `.layui-container.leave-page.apply-classic`）顺序：提示横幅 `blockquote.layui-elem-quote.layui-quote-nm` → 表单 `form.layui-form.layui-form-pane.leave-form`：姓名（`#stu_name` 可编辑，并同步账户与首字头像）→ 开始时间 → 截止时间 → 请假类型（LayuiSelect）→ 续假条目（`#renewal_div`，仅 `special=true` 类型显示；选择/切换时自动把所续记录截止时间回填到开始时间，开始时间仍可点击改选）→ 批假人（LayuiSelect，可输入自定义文本）→ 请假缘由（`.layui-form-item.layui-form-text`，label 占顶行全宽，`textarea#leave_comment` 在下方全宽）→ 上传按钮 + `#progress_div` → `#submit` 立即提交 / `#reset.layui-btn-primary` 重置。无 `releave_div`，无页内配置面板或编辑入口。时间字段是普通 `layui-input` 外观（无图标、无辅助字），开始/截止下限均为当前时间，点击弹出 Laydate 风格面板。
 - **EvidenceUploader**：默认仅渲染原版按钮 `#upload_button.layui-btn.layui-btn-fluid`（文案“相关证明上传 (只允许16M以内的图片)”）；未选文件时 `#progress_div` 不可见。选中并校验通过后，`#progress_div.is-open` 只展示缩略图、文件名与大小、以及文本按钮“重新上传”“删除”，无虚线卡片和本地说辞。
-- **RecordsPage**（`src/pages/RecordsPage.vue`，根 `.records-classic`）：可选提示横幅（默认 `recordsNotice` 为空，不渲染）→ `#pagebar` 之前为记录列表 → 分页。`RecordCard` 使用 `article.record-col > .layui-card.record-card`，header 显示“开始/截止”与右上角 `.layui-badge` 状态，body 默认隐藏，点击 header 展开（含假务编号、提交时间、请假人、专业班级、学号、手机号、时长、类型、缘由、证明、批假人及审批意见）；底部按状态显示“上传证明”“立即销假”“撤回申请”。每页 6 条（默认 9 条 → 2 页），分页为 `#pagebar.layui-laypage`：共 N 条、上一页、页码链接、下一页、到第输入框（显示当前页）、确定。默认 390 宽单行显示不溢出。
-- **AccountPage**（`src/pages/AccountPage.vue`，根 `.account-classic`，`.app-viewport.is-account`）：`fieldset.layui-elem-field.layui-field-title.account-title > legend`“账户信息”，随后 7 个 `.layui-row.bottom_line.info_div`（`.note_div` 标签 + 值），字段为姓名、学号、专业班级、手机号、微信号、账户角色、绑定时间，每项标签在上（蓝色 `#4195b7`）、值在下，行高 30px、padding 15px、底部 1px 分隔线，最后一项无分隔线；“系统设置” legend 下两行：主动推送（左标签，右侧原版 Layui 开关 + 未开启/已开启）、系统主题（三个原生外观 radio：自动/明亮/暗黑，选中绿点）；底部 `.releave_div`“LeaveSystem v1.2.1”。预览内没有编辑按钮与本地存储说明。
-- **BindPage**（`src/pages/BindPage.vue`，根 `.bind-classic`）：提示横幅只读显示 `store.state.registerNotice` 文本；`form.layui-form.layui-form-pane` 四行：工号/学号（`#user_number`）、姓名（`#user_name`，初始为账户姓名）、身份证号（`#user_idcard`，空，仅前端校验后丢弃）、手机号（`#user_phone`）；按钮“立即提交”（`data-testid="bind-submit"`）与“重置”（`data-testid="bind-reset"`）；底部 `.releave_div`“LeaveSystem v1.2.1”。无“本地校验/仅本地”等辅助文案。
-- **侧栏编辑入口**：所有页面文案与数据通过 `WorkbenchContentPanel.vue` 分组编辑，不再挂在预览 DOM 中。
+- **RecordsPage**（`src/pages/RecordsPage.vue`，根 `.records-classic`）：可选提示横幅（默认 `recordsNotice` 为空，不渲染）→ 记录列表 → `#pagebar.layui-laypage`。`RecordCard` 使用 `article.record-col > .layui-card.record-card`，header 常驻“开始/截止”与右上角 `.layui-badge` 状态；body 默认隐藏，点击 header 展开（假务编号、提交时间、请假人、专业班级、学号、手机号、开始/截止、时长、类型、缘由独立标题行 + 首行缩进 2em、相关证明、近期逾期、批假人与审批意见、销假时间/逾期原因）。底部操作区按状态显示“上传证明”“撤回申请”“立即销假”；证明可点击蓝色文件名预览，逾期未销假的原因必填（输入框禁止回车换行）。每页 6 条（默认 9 条 → 2 页），分页为 `#pagebar.layui-laypage`：共 N 条、上一页、页码链接、下一页、到第输入框（显示当前页）、确定；越界页码提示范围并保持原页。各操作只修改本地 store，不请求上游。
+- **账户设置页 / 账户绑定页**：本地路由与页面组件已下线；上游布局与交互仅保留在本文第 5、6 节作为历史参考。当前应用不提供 `/account`、`/bind`，顶栏无账户下拉，侧栏也不再包含微信号或绑定表单。
+- **侧栏编辑入口**：页面文案、账户头像、请假配置及当前选中的一条销假记录都在 `WorkbenchContentPanel.vue` 分组编辑（不再挂在预览 DOM 中）；JSON 备份/导入、恢复默认与导出倍率收在默认折叠的“高级选项”。预览内仍可直接编辑姓名、续假/批假人、时间、类型、缘由与证明。

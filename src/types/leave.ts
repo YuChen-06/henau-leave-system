@@ -90,6 +90,8 @@ export interface LeaveRecord {
   endTime: string
   duration: string
   leaveType: string
+  /** 续假对应的原假务编号（不含 No. 前缀）；非续假为空。 */
+  renewalNumber?: string
   reason: string
   status: LeaveStatus
   evidenceStatus: EvidenceStatus

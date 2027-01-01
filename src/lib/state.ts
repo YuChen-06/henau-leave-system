@@ -438,6 +438,9 @@ function parseRecord(raw: unknown, index: number): LeaveRecord {
     endTime,
     duration: readString(source.duration, `${path}.duration`, { allowEmpty: true, max: 60 }),
     leaveType: readString(source.leaveType, `${path}.leaveType`, { allowEmpty: true, max: 80 }),
+    ...(source.renewalNumber !== undefined && source.renewalNumber !== null && source.renewalNumber !== ''
+      ? { renewalNumber: readString(source.renewalNumber, `${path}.renewalNumber`, { max: 40 }) }
+      : {}),
     reason: readString(source.reason, `${path}.reason`, { allowEmpty: true, max: 1500 }),
     status,
     evidenceStatus,

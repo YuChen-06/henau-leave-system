@@ -68,7 +68,7 @@ describe('validateApplyDraft', () => {
     expect(validateApplyDraft(draft, state.applyConfig, NOW).endTime).toBe('截止时间必须晚于开始时间。')
   })
 
-  it('病假/续假开始时间必须等于所选续假记录的截止时间', () => {
+  it('续假必须选择原假记录，但开始时间只做自动回填、不强制锁死', () => {
     const config = state.applyConfig
     const draft = validDraft()
     const special = config.leaveTypes.find((item) => item.special)
@@ -80,7 +80,9 @@ describe('validateApplyDraft', () => {
       draft.endTime = '2099-01-02 18:00'
       expect(validateApplyDraft(draft, config, NOW).startTime).toBeUndefined()
       draft.startTime = '2099-01-01 08:00'
-      expect(validateApplyDraft(draft, config, NOW).startTime).toBe('续假的开始时间需与所选记录的截止时间一致。')
+      expect(validateApplyDraft(draft, config, NOW).startTime).toBeUndefined()
+      draft.renewalId = ''
+      expect(validateApplyDraft(draft, config, NOW).renewalId).toBe('请选择需要续假的记录。')
     }
   })
 

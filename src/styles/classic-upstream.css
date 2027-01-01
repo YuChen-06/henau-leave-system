@@ -56,23 +56,6 @@
 .app-viewport .layui-laydate-content>.layui-laydate-list>li:nth-child(2)>ol>li:nth-child(-n+40):nth-child(n+32){display: none;}
 .app-viewport .layui-laydate-content>.layui-laydate-list>li:nth-child(2)>ol>li:nth-child(-n+50):nth-child(n+42){display: none;}
 .app-viewport .layui-laydate-content>.layui-laydate-list>li:nth-child(2)>ol>li:nth-child(-n+60):nth-child(n+52){display: none;}
-/* ── 账户页专属（仅 .is-account） ── */
-.app-viewport.is-account .bottom_line{border-bottom: 1.2px solid #dddddd;}
-.app-viewport.is-account .note_div{color: #005577;}
-.app-viewport.is-account .info_div{padding: 15px;}
-.app-viewport.is-account .layui-elem-field legend{margin-left: 5px;
-    padding: 0 10px;
-    font-size: 14px;
-    font-weight: bold;}
-.app-viewport.is-account .layui-field-title{margin-top: 15px;
-    margin-bottom: 5px;}
-.app-viewport.is-account .layui-form-switch{margin: 0px;
-    vertical-align: baseline;}
-.app-viewport.is-account .layui-input-block{margin-left: 0px;
-    min-height: 0px;}
-.app-viewport.is-account .layui-form-radio{line-height: 0px;
-    margin: 0px;
-    padding-right: 5px;}
 /* ── 原版暗色主题覆盖（默认主视觉）── */
 .app-viewport .layui-container{background-color:#151617 ;}
 .app-viewport blockquote.layui-elem-quote.layui-quote-nm{color:rgb(191, 191, 191);}
@@ -112,10 +95,6 @@
 .app-viewport .layui-form-switch{background-color:transparent;}
 .app-viewport .layui-form-onswitch{background-color:#259043;}
 .app-viewport .layui-btn-warm{background-color:#967110;}
-.app-viewport .note_div{color: #4195b7;}
-.app-viewport legend .account_legend{color: rgb(191, 191, 191);}
-.app-viewport .layui-input-block.float_right{color: rgb(191, 191, 191);}
-.app-viewport .layui-unselect.layui-form-switch>em{color: rgb(191, 191, 191);}
 .app-viewport .layui-laydate .laydate-disabled, .app-viewport .layui-laydate .laydate-disabled:hover{color: #666 ;}
 .app-viewport div#LAY_layuipro > div{background-color: rgb(43,43,44);}
 .app-viewport .layui-layer-btn.layui-layer-btn-c{background-color:rgb(34 34 37);}

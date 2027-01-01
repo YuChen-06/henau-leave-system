@@ -18,9 +18,9 @@ App.vue
    ├─ aside.wb-side（品牌 HENAU LeaveSystem + 暗黑/明亮/自动 + 机型 / 内容编辑 / 截图导出）
    ├─ main.wb-main → 缩放舞台 → .device-frame → .device-viewport
    │   └─ .app-viewport（width / height 精确等于所选机型）
-   │       ├─ AppHeader.vue（60px 顶栏、激活细条、头像下拉）
+   │       ├─ AppHeader.vue（60px 顶栏、激活细条、头像与红点；无账户下拉）
    │       ├─ main.app-main（唯一滚动容器）
-   │       │   └─ RouterView → ApplyPage | RecordsPage | AccountPage | BindPage
+   │       │   └─ RouterView → ApplyPage | RecordsPage
    │       └─ ToastHost.vue（scope="preview"，学校系统提示）
    └─ 视口 / 内容 / 导出页签（无底部备份栏，无 LocalDataModal）
 ```
@@ -35,7 +35,7 @@ henau-leave-system/
 ├── vite.config.ts / vitest.config.ts / playwright.config.ts / tsconfig.json
 ├── wrangler.jsonc                         # Cloudflare Workers Static Assets（./dist → leavehau.ychub.xyz）
 ├── .github/workflows/deploy-pages.yml     # GitHub Pages 子路径构建与发布
-├── docs/screenshots/                      # README 三张脱敏预览图（隐私扫描逐文件白名单）
+├── docs/screenshots/                      # README 两张脱敏预览图（隐私扫描逐文件白名单）
 ├── scripts/                               # privacy-scan.mjs / verify-singlefile.mjs
 ├── refs/                                  # pages-and-routes / styles-and-theme / api-and-behaviors / 本文件
 ├── src/
@@ -43,10 +43,10 @@ henau-leave-system/
 │   ├── components/
 │   │   ├── DeviceWorkbench.vue / AppHeader.vue / EvidenceUploader.vue
 │   │   ├── apply/ApplyConfigPanel.vue     # 侧栏请假类型、续假、批假人与横幅编辑
-│   │   ├── records/RecordCard.vue         # 极简原版卡片（仅展示）
+│   │   ├── records/RecordCard.vue         # 原版记录卡片：摘要、展开详情与状态操作区
 │   │   ├── ui/                            # BaseModal、ConfirmDialog、DateTimePicker、LayuiSelect、ToastHost
 │   │   └── workbench/                     # WorkbenchContentPanel、WorkbenchExportPanel
-│   ├── pages/                             # ApplyPage / RecordsPage / AccountPage / BindPage / NotFoundPage
+│   ├── pages/                             # ApplyPage / RecordsPage / NotFoundPage
 │   ├── stores/leave.ts                    # Pinia 状态与动作
 │   ├── composables/                       # useDevicePreview、useExportRatio、useToast
 │   ├── router/index.ts
@@ -61,10 +61,10 @@ henau-leave-system/
 │       └── classic-light.css              # 亮色主题覆盖
 └── tests/
     ├── unit/                              # datetime / evidence / ids / leave-meta / toast / validation
-    └── e2e/                               # strict-replica / workbench / theme-toast-avatar / render-review 等
+    └── e2e/                               # records-detail / workbench / theme-toast-avatar / render-review
 ```
 
-单文件 ≤ 800 行；仓库内只有 `node_modules/layui@2.6.0` 一份 Layui，无 `public/vendor/layui`。旧 `AppTabBar`、`styles/pages/*`、旧 `classic-base/apply/records/account.css`、`LocalDataModal`、`ReportDialog`、`RecordEditorModal`、`useLocalDataModal`、`lib/records.ts` 均已删除。
+单文件 ≤ 800 行；仓库内只有 `node_modules/layui@2.6.0` 一份 Layui，无 `public/vendor/layui`。本地路由仅保留 `/apply` 与 `/records`；旧 `AccountPage`、`BindPage` 与旧 `AppTabBar`、`styles/pages/*`、`classic-base/apply/records/account.css`、`LocalDataModal`、`ReportDialog`、`RecordEditorModal`、`useLocalDataModal`、`lib/records.ts` 均已删除。上游账户设置/绑定页仅作为 `refs/` 中的历史参考，不参与当前构建。
 
 ## 4. 样式隔离与主题
 
@@ -104,10 +104,9 @@ henau-leave-system/
 
 ## 6. 页面与交互
 
-- **ApplyPage**：姓名可在预览内直接编辑并同步账户/首字头像；开始/截止用 `DateTimePicker`（整 10 分钟）；类型、续假、批假人用 `LayuiSelect`；病假联动续假条目并同步开始时间；批假人支持选择或直接编辑自定义名称/天数说明；缘由、证明上传、提交、重置均在本地闭环。提交校验通过后生成“待批准”记录并转到销假页。
-- **RecordsPage / RecordCard**：仅渲染最近 4 条静态示例卡片及状态徽标；无展开详情、分页、上传、撤回、立即销假或弹窗流程。相关 store 动作和旧组件已移除/不再引用。
-- **AccountPage**：账户信息标签在上、值在下；主动推送开关与主题单选直接驱动 store；底部 `LeaveSystem v1.2.1`。
-- **BindPage**：横幅文案 + 四字段原版表单，身份证不持久化；校验通过后更新账户并跳转账户页。
+- **ApplyPage**：姓名可在预览内直接编辑并同步账户/首字头像；开始/截止用 `DateTimePicker`（整 10 分钟、下限为当前时间）；类型、续假、批假人用 `LayuiSelect`；选择续假类型时展示 `#renewal_div` 并把所续条目的截止时间回填到开始时间，开始时间仍可手动改选；批假人支持选择或直接编辑自定义名称/天数说明；缘由、证明上传、提交、重置均在本地闭环。提交校验通过后生成“待批准”记录并转到销假页。
+- **RecordsPage / RecordCard**：每页 6 条；卡片头部展示开始/截止两行与状态徽标，点击展开详情（编号、提交时间、身份、时间、类型、缘由、证明、逾期次数、审批步骤、销假时间/逾期原因）。按状态提供上传证明（≤16MB 图片，写入 IndexedDB 并可预览）、撤回申请（待批准 → 已撤回）、立即销假（已批准未销假/逾期未销假 → 对应已销假，逾期须填原因），操作均经原版风格确认弹窗并在本地完成。分页条保持当前页。
+- **已下线页面**：当前应用只有 `/apply`、`/records` 与 404；上游账户设置与账户绑定页面的结构保存在 `refs/`，不再提供对应路由或侧栏入口。
 - **EvidenceUploader**：默认只有 `#upload_button`，选择后在校验扩展名/MIME/文件头/≤16MB，于 `#progress_div` 展示缩略图、文件信息、重新上传与删除；错误原位显示，不出现“本地/演示/模拟”。
 
 ## 7. 设备舞台与截图导出
@@ -122,7 +121,7 @@ henau-leave-system/
 - 默认 `npm run build` → 根路径 `dist/`，供 `wrangler deploy` 发布到 `https://leavehau.ychub.xyz`（`wrangler.jsonc`：`assets.directory = ./dist`、SPA fallback、custom domain）。
 - GitHub Pages：`VITE_BASE=/henau-leave-system/ npm run build` 生成子路径产物，`cp dist/index.html dist/404.html` 作为 History 路由回退；`.github/workflows/deploy-pages.yml` 在 `main` 推送时自动执行。做过 Pages 构建后需重新执行默认 `npm run build` 再 `wrangler deploy`。
 - 离线单文件：`npm run build:singlefile` → `dist-single/index.html`（Hash 路由、全部内联）；`npm run test:singlefile` 做 `file://` 烟测。
-- 门禁：`typecheck` → `test:unit` → `build` → `build:singlefile && test:singlefile` → `test:e2e` → `scan:privacy`。隐私扫描只逐文件放行 `tests/e2e/fixtures/proof.png` 与 `docs/screenshots/` 三张 README 截图。
+- 门禁：`typecheck` → `test:unit` → `build` → `build:singlefile && test:singlefile` → `test:e2e` → `scan:privacy`。隐私扫描只逐文件放行 `tests/e2e/fixtures/proof.png` 与 `docs/screenshots/` 两张 README 截图。
 
 ## 9. 后续可选
 
