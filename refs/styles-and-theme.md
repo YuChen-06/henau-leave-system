@@ -207,11 +207,11 @@ laydate.render({
   - `.layui-col-md12` 占满 12 列；
   - 动态按钮 `layui-col-xs4` / `layui-col-xs10` 按 12 栅格分配；
   - 固定 `.layui-form-label` 宽度 + `.layui-input-block` 左外边距。
-- 这些固定标签宽度、浮动和 `!important` 在 360px 及更窄视口容易拥挤，且 Layer/Laydate 的固定面积可能超出视口。因此本地版不复刻栅格实现，改用：
-  - 语义化 `app-shell`、纵向表单、`label` 上置/栏式自适配；
-  - `min-width: 0`、`overflow-wrap:anywhere` 防长文本撑破；
-  - 弹层用 `position: fixed` + `max-width: calc(100vw - 24px)` + `max-height` 滚动 + 动态定位；
-  - 触控目标 ≥ 44px。
+- 这些固定标签宽度、浮动和 `!important` 在 360px 及更窄视口容易拥挤，且 Layer/Laydate 的固定面积可能超出视口。本地版当前的处理原则：
+  - `.app-viewport` 内保留上游 DOM 结构与 `layui-form-pane` 栅格规则（`classic-upstream.css` 原样提取），不改成自定义语义化布局；
+  - 仅通过 `.app-viewport` 作用域内的 `max-width`、`min-width: 0`、`overflow-wrap:anywhere` 与少量断点修正防止长文本撑破视口；
+  - 弹层限制 `max-width` 与 `max-height` 并可内部滚动，坐标相对 `.app-viewport` 计算；
+  - 页面动作按钮采用 `.button_div` + `.button_body` 居中单行布局，保证 360–430px 下不溢出。
 - 本地版目标视口（CSS 像素）：
   - 小屏 iOS：`375×667`
   - 主流 iOS：`390×844`、`393×852`、`402×874`、`430×932`
@@ -219,7 +219,7 @@ laydate.render({
   - 自定义宽高：建议范围宽 `320–480`、高 `568–1000`
 - 应用布局断点由容器宽度决定（360 以下用紧凑间距；700 以上不再出现，因为移动壳最宽 480），壳子与外层工作台另行适配。
 
-## 7. 旧手机壳（待替换实现）
+## 7. 旧手机壳（历史实现，已被第 8 节工作台替代）
 
 旧 `leave_proxy.py` 的 `SHELL_HTML` 关键值：
 
@@ -249,13 +249,13 @@ body { min-height:100dvh; padding:12px; display:flex; align-items:center; justif
 ### 8.1 样式源与隔离
 
 - 唯一 Layui 依赖为 `node_modules/layui`（npm 锁定 **2.6.0**，不是 2.5.6）；`src/main.ts` 仅引入 `layui/dist/css/layui.css`。仓库无 `public/vendor/layui` 副本。
-- 层叠顺序：`layui.css` → `base.css`（桌面侧栏/外壳与 `.app-viewport` 容器结构）→ `classic-upstream.css`（脱敏提取的 194 行纯规则，全部以 `.app-viewport` 开头）→ `classic-overrides.css`（暗色基线补全）→ 各页面引入的 `classic-light.css` / `classic-pages.css`。
+- 层叠顺序（`src/main.ts`）：`layui.css` → `base.css`（桌面侧栏/外壳与 `.app-viewport` 容器结构）→ `classic-upstream.css`（脱敏提取的 194 行纯规则，全部以 `.app-viewport` 开头）→ `classic-overrides.css`（暗色基线补全）→ `classic-pages.css`（销假详情、操作按钮、分页、弹窗等限定在 `.app-viewport` 的暗色补充）→ `classic-light.css`（亮色覆盖）。工作台组件样式 scoped。
 - 工作台组件样式 scoped（`device-workbench.css`），所有类以 `wb-` / `device-` 为前缀；预览内业务外观（导航、表单、卡片、徽标、弹窗）全部来自 `classic-*`。
 
 ### 8.2 导航修正
 
 - `.classic-header` 60px；`ul.layui-nav.app-classic-nav` 背景暗 `#303030` / 亮 `#f0f0f0`，文字暗 `rgb(191,191,191)` / 亮 `#000`。
-- `.app-classic-nav > .layui-nav-item.layui-this::after` 固定为 `left: 0; top: auto; bottom: 0; width: 100%; height: 5px; background: #7bc5ae`；不再出现 `top: 0; height: 50px` 的整块绿色。`nav-account` 在 `/account` 路由同样显示激活条。
+- `.app-classic-nav > .layui-nav-item.layui-this::after` 固定为 `left: 0; top: auto; bottom: 0; width: 100%; height: 5px; background: #7bc5ae`；不再出现 `top: 0; height: 50px` 的整块绿色。当前本地导航仅保留「请假」「销假」两项与右侧头像标记，不再渲染上游的账户设置/更改绑定下拉菜单。
 - 头像为本地生成的圆形首字/色相，或侧栏上传并压缩后的本地头像（`avatar.hue`、可选 `avatar.dataUrl`）；首字自动取当前姓名第一个字，不再单独持久化首字。右侧保留原版 `.layui-nav-more` 三角；下拉 `.nav-account-menu` 暗色用 `#2d3132`/浅边框，亮色白底。
 
 ### 8.3 关键色值（与 refs 第 2 节的落地对应）
@@ -292,3 +292,11 @@ body { min-height:100dvh; padding:12px; display:flex; align-items:center; justif
 - 预览内仍保留 `BaseModal` / `ConfirmDialog`（用于申请重置确认等），样式由 `classic-pages.css` 的暗色规则与 `classic-light.css` 的浅色规则共同覆盖，且全部限定 `.app-viewport`。浅色：遮罩 `rgba(0,0,0,.38)`、面板 `#fff`、标题栏 `#f8f8f8`、关闭 `#777`、取消 `#f2f2f2/#333`、主按钮 `#009688/#fff`、危险按钮 `#d00000/#fff`。旧的 `ReportDialog`、记录 CRUD 与销假业务按钮已删除。
 - 浅色 `/bind` 提交按钮 `#submit` 为 `#009688/#fff`，重置为 `#fff/#555` 边框 `#c9c9c9`；不得再写会压过 `classic-light.css` 的暗色 `!important`。浅色下拉、开关开启态与弹窗的回归断言见 `tests/e2e/theme-toast-avatar.spec.ts`。
 - `#progress_div` 仅在选定证明后显示，样式沿用 Layui 文本链接（`.proof-link`）与 36px 高缩略图，无现代卡片阴影、无“本地/演示”标签。
+
+### 8.7 销假展开详情、分页与导出（2027-01-01 修正）
+
+- **展开详情键值行**：`.record_detail .layui-row::before/::after { display:none!important }` 消除 Layui clearfix 伪元素在 flex/grid 行中占据额外单元格造成的居中挤压；`.record-line` 为 `display:flex; justify-content:space-between`，`padding:3px 0; line-height:30px; min-height:30px; gap:12px`，标签 `.record-label` 贴左（14px/30px），值 `.record-value` 贴右（`margin-left:auto; text-align:right; max-width:66%; text-indent:0`）。`.record_detail` 内边距 10px 15px，字号 14px、行高 30px，恢复舒展比例。
+- **分隔线**：卡片头部与详情之间由 `.layui-card-body` 的 `border-top:1.2px solid #9f9f9f`（亮色按 `classic-light.css`）贯通整卡宽；详情每行下方 `.bottom_line` 在 `.record_detail` 内边距内与文字齐平（暗 `#8e8e8e` / 亮 `#ddd`）；`请假缘由` 所在 `.record-block-row.reason-row` 自身 `border-bottom:0!important`，仅 `.record-reason` 正文容器 `border-bottom:1.2px solid`（亮色 `#ddd`），因此标题与正文之间没有多余横线，正文末行下方有线且宽度等于内容宽度。
+- **操作按钮**：`RecordCard` 的动作按钮统一带 `.button_body`（原版浮动/外边距），并在 `.button_div` 内用 `display:flex; justify-content:center; gap:10px; width:calc(100% - 10px); margin:14px auto 4px` 居中单行排列；按钮 `flex:1 1 0; height:38px; margin:0!important; border-radius:2px`。单按钮实测宽 320px / 卡片 360px = 88.9%，中心与卡片中心重合；暗色背景统一 `#006057`（`.layui-btn-warm` 保持 `#967110`），亮色 `#009688`；文字暗色 `rgb(191,191,191)` / 亮色 `#fff`。默认首条 `已批准未销假` 示例为单级审批 + `evidenceStatus:'reviewed'`（相关证明显示「已审核」），仅呈现单个居中的「立即销假」按钮；需要多级审批时可编辑记录。
+- **徽标与分页**：暗/亮色 `layui-bg-red` 均 `#D00000`、`layui-bg-orange` `#c09020`、`layui-bg-blue` `#0080E0`；分页 `#pagebar` 使用 `display:flex; flex-wrap:nowrap; justify-content:center; gap:3px; white-space:nowrap`，`font-size:12px; line-height:28px`，在 360–430px 全部 8 个预设下保持单行居中且不产生横向溢出；暗色页码/输入框/确定按钮为中性灰（背景 `#2d3132` / 文字 `rgb(191,191,191)`），亮色 `#f2f2f2/#333`，当前页绿底白字。
+- **截图导出尺寸**：`WorkbenchExportPanel` 默认按所选机型屏幕尺寸导出当前所见（`宽×高×倍率`，不取 `scrollHeight`），并遵循 `.app-main.scrollTop`：临时隐藏滚动溢出并将 `.app-viewport` 内页面根节点 `translateY(-scrollTop)`，`toPng` 传入 `width: viewportWidth, height: viewportHeight`，结束后在 `finally` 还原所有 inline style 与滚动位置。整页长图改为 `useExportRatio.ts` 的 `exportFullPage`（默认 `false`），与倍率一起收进「高级选项」。

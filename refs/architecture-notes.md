@@ -99,13 +99,13 @@ henau-leave-system/
 - `src/stores/leave.ts` 使用 Pinia setup store；`src/lib/storage.ts` 持久化到 `localStorage['henau-leave:v1:state']`（`schemaVersion: 1`）。
 - 状态：`theme`、`account`（`displayName / studentNumber / majorClass / phone / role / bindTime / pushEnabled`，无 `wechatId`）、`avatar`（`hue`、可选 `dataUrl`；首字由姓名首字实时派生，不再持久化独立首字）、`registerNotice`、`recordsNotice`、`applyConfig`、`applyDraft`、`evidenceByKey`、`records`。
 - 证明 Blob 存于 IndexedDB `henau-leave-evidence` / `files`，缩略图 data URL 随状态写入 `localStorage`。
-- 「高级选项」负责：消息推送开关、各页横幅文案、导出倍率 1×/2×/3×、JSON 备份导出/导入、恢复默认数据。JSON 备份不含证明原图二进制；导入经 `validateState` 校验；恢复默认经确认后重置状态并清理旧证据。
+- 「高级选项」负责：消息推送开关、各页横幅文案、导出倍率 1×/2×/3×、是否导出整页长图（默认关闭）、JSON 备份导出/导入、恢复默认数据。JSON 备份不含证明原图二进制；导入经 `validateState` 校验；恢复默认经确认后重置状态并清理旧证据。
 - 编号见 `src/lib/ids.ts`：默认示例编号六位数字，新提交从现存与观测最大值之上随机生成未使用编号。
 
 ## 6. 页面与交互
 
 - **ApplyPage**：姓名可在预览内直接编辑并同步账户/首字头像；开始/截止用 `DateTimePicker`（整 10 分钟、下限为当前时间）；类型、续假、批假人用 `LayuiSelect`；选择续假类型时展示 `#renewal_div` 并把所续条目的截止时间回填到开始时间，开始时间仍可手动改选；批假人支持选择或直接编辑自定义名称/天数说明；缘由、证明上传、提交、重置均在本地闭环。提交校验通过后生成“待批准”记录并转到销假页。
-- **RecordsPage / RecordCard**：每页 6 条；卡片头部展示开始/截止两行与状态徽标，点击展开详情（编号、提交时间、身份、时间、类型、缘由、证明、逾期次数、审批步骤、销假时间/逾期原因）。按状态提供上传证明（≤16MB 图片，写入 IndexedDB 并可预览）、撤回申请（待批准 → 已撤回）、立即销假（已批准未销假/逾期未销假 → 对应已销假，逾期须填原因），操作均经原版风格确认弹窗并在本地完成。分页条保持当前页。
+- **RecordsPage / RecordCard**：每页 6 条；卡片头部展示开始/截止两行与状态徽标，点击展开详情（编号、提交时间、身份、时间、类型、缘由、证明、逾期次数、审批步骤、销假时间/逾期原因）。按状态提供上传证明（≤16MB 图片，写入 IndexedDB 并可预览）、撤回申请（待批准 → 已撤回）、立即销假（已批准未销假/逾期未销假 → 对应已销假，逾期须填原因），操作均经原版风格确认弹窗并在本地完成。展开详情键值两端对齐（标签贴左内边距、值贴右内边距），行高 30px、字号 14px；`请假缘由` 标题行无下分隔线，仅正文末行下方有线；底部操作按钮使用 `.button_body`，居中排布且约卡片宽 85%–92%。默认首条示例为单级审批的「已批准未销假」+「已审核」证明，仅显示单个「立即销假」按钮；多级审批通过记录编辑配置。分页条在 360–430px 保持单行，保持当前页。
 - **已下线页面**：当前应用只有 `/apply`、`/records` 与 404；上游账户设置与账户绑定页面的结构保存在 `refs/`，不再提供对应路由或侧栏入口。
 - **EvidenceUploader**：默认只有 `#upload_button`，选择后在校验扩展名/MIME/文件头/≤16MB，于 `#progress_div` 展示缩略图、文件信息、重新上传与删除；错误原位显示，不出现“本地/演示/模拟”。
 
@@ -113,7 +113,7 @@ henau-leave-system/
 
 - 8 组预设（`useDevicePreview`）：375×667、390×844、393×852、402×874、430×932、360×800、384×854、412×915；自定义范围 280–1200 × 480–1600，合法整数即时生效。
 - 外壳用 `box-shadow` / padding 绘制，内部 `.device-viewport` 宽度精确等于目标值（390 预设 `clientWidth === 390`）；舞台只做视觉缩放，不改变布局视口。
-- `WorkbenchExportPanel` 只抓取 `.app-viewport`，默认整页长图 + 2× 倍率；格式仅 PNG / JPEG / WebP。截图前清空并临时隐藏 Toast，临时展开内部滚动高度，结束后在 `finally` 恢复；JPEG / WebP 先填充当前主题底色。倍率可在高级选项中切换。
+- `WorkbenchExportPanel` 只抓取 `.app-viewport`，默认导出「当前屏幕所见」：尺寸严格为所选机型的 `宽×高`（2× 输出 `宽×2 × 高×2`），遵循 `.app-main` 当前 `scrollTop`，通过临时 `overflow:hidden` + 内容 `translateY(-scrollTop)` 截取当前可见视口，不修改用户滚动位置。截图前清空并临时隐藏 Toast，结束后在 `finally` 恢复全部 inline style 与原 `scrollTop`；JPEG / WebP 先填充当前主题底色。整页长图仅作为高级选项（`exportFullPage`，默认关闭）保留；倍率（1×/2×/3×）也在高级选项中切换。格式仅 PNG / JPEG / WebP。
 - 工作台级 Toast（导出、导入、重置等）位于预览外部；预览内 `ToastHost` 只承担学校系统提示。
 
 ## 8. 构建、部署与门禁
