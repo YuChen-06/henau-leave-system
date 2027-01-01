@@ -29,7 +29,7 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
   const account: AccountInfo = {
     displayName: '陈同学',
     studentNumber: '2026000001',
-    majorClass: '2026级数字经济1班',
+    majorClass: '2026级示例专业1班',
     phone: '13800000000',
     role: '学生',
     bindTime: at(-120, 9, 30),
@@ -100,7 +100,7 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
       evidenceStatus: 'reviewed',
       evidenceName: '',
       approvers: [
-        step('demo-1-step-1', applyConfig.approvers[0].name, '同意，请按时返校', true),
+        step('demo-1-step-1', applyConfig.approvers[0].name, '已同意', true),
       ],
       overdueCount: 0,
     }),
@@ -113,7 +113,7 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
       status: 5,
       evidenceStatus: 'uploaded',
       evidenceName: '门诊证明.jpg',
-      approvers: [step('demo-2-step-1', applyConfig.approvers[0].name, '同意，注意休息', true)],
+      approvers: [step('demo-2-step-1', applyConfig.approvers[0].name, '已同意', true)],
       overdueCount: 1,
     }),
     record(3, {
@@ -125,7 +125,7 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
       status: 4,
       evidenceStatus: 'none',
       evidenceName: '',
-      approvers: [step('demo-3-step-1', applyConfig.approvers[0].name, '同意', true)],
+      approvers: [step('demo-3-step-1', applyConfig.approvers[0].name, '已同意', true)],
       overdueCount: 0,
       reportTime: at(-9, 20, 10),
       reportComment: '已按时返校',
@@ -163,7 +163,7 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
       status: 6,
       evidenceStatus: 'uploaded',
       evidenceName: '检查单.png',
-      approvers: [step('demo-6-step-1', applyConfig.approvers[0].name, '同意，请安心休养', true)],
+      approvers: [step('demo-6-step-1', applyConfig.approvers[0].name, '已同意', true)],
       overdueCount: 1,
       reportTime: at(-17, 10),
       reportComment: '因复诊延误，已补充说明',
@@ -189,7 +189,7 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
       status: 8,
       evidenceStatus: 'uploaded',
       evidenceName: '复诊记录.jpg',
-      approvers: [step('demo-8-step-1', applyConfig.approvers[0].name, '同意续假', true)],
+      approvers: [step('demo-8-step-1', applyConfig.approvers[0].name, '已同意', true)],
       overdueCount: 0,
     }),
     record(9, {
@@ -201,7 +201,7 @@ export function createDefaultState(now: Date = new Date()): LeaveState {
       status: 7,
       evidenceStatus: 'reviewed',
       evidenceName: '校医院证明.jpg',
-      approvers: [step('demo-9-step-1', applyConfig.approvers[0].name, '同意', true)],
+      approvers: [step('demo-9-step-1', applyConfig.approvers[0].name, '待审批', false)],
       overdueCount: 0,
     }),
   ]

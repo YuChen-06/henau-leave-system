@@ -20,6 +20,22 @@ export const LEAVE_STATUS_META: Record<LeaveStatus, LeaveStatusMeta> = {
 
 export const LEAVE_STATUS_OPTIONS: LeaveStatus[] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 
+const APPROVED_LEAVE_STATUSES: LeaveStatus[] = [3, 4, 5, 6, 8]
+const PENDING_APPROVAL_STATUSES: LeaveStatus[] = [0, 7]
+export const DEFAULT_APPROVAL_STATUSES: LeaveStatus[] = [0, 3, 4, 5, 6, 7, 8]
+
+export interface DefaultApproval {
+  comment: string
+  approved: boolean
+}
+
+/** 已通过类状态默认意见为“已同意”，待批准/已截止默认“待审批”；撤回、驳回保留自定义意见。 */
+export function defaultApprovalForStatus(status: LeaveStatus): DefaultApproval | null {
+  if (APPROVED_LEAVE_STATUSES.includes(status)) return { comment: '已同意', approved: true }
+  if (PENDING_APPROVAL_STATUSES.includes(status)) return { comment: '待审批', approved: false }
+  return null
+}
+
 export interface EvidenceStatusMeta {
   label: string
   tone: BadgeTone

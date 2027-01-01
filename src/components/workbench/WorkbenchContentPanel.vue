@@ -5,7 +5,8 @@ import ConfirmDialog from '../ui/ConfirmDialog.vue'
 import { ChevronDown, Download, FileText, Megaphone, RotateCcw, SlidersHorizontal, Upload, UserRound } from 'lucide-vue-next'
 import DateTimePicker from '../ui/DateTimePicker.vue'
 import { createAvatarDataUrl } from '../../lib/image'
-import { EVIDENCE_STATUS_META, EVIDENCE_STATUS_OPTIONS, LEAVE_STATUS_META, LEAVE_STATUS_OPTIONS } from '../../lib/leave-meta'
+import { EVIDENCE_STATUS_META, EVIDENCE_STATUS_OPTIONS, LEAVE_STATUS_META, LEAVE_STATUS_OPTIONS, defaultApprovalForStatus } from '../../lib/leave-meta'
+import type { LeaveStatus } from '../../types/leave'
 import { useLeaveStore } from '../../stores/leave'
 import { usePreferencesStore } from '../../stores/preferences'
 import { useToast } from '../../composables/useToast'
@@ -39,6 +40,17 @@ function setEndTime(value: string): void {
 }
 function selectActiveRecord(event: Event): void {
   store.setActiveRecord((event.target as HTMLSelectElement).value)
+}
+function setActiveStatus(event: Event): void {
+  if (!activeRecord.value) return
+  const status = Number((event.target as HTMLSelectElement).value) as LeaveStatus
+  activeRecord.value.status = status
+  const approver = activeRecord.value.approvers[0]
+  const defaults = defaultApprovalForStatus(status)
+  if (approver && defaults) {
+    approver.comment = defaults.comment
+    approver.approved = defaults.approved
+  }
 }
 const initial = computed(() => avatarInitial(store.state.account.displayName))
 const avatarPreviewStyle = computed(() => {
@@ -254,7 +266,7 @@ async function confirmReset(): Promise<void> {
           </label>
           <label class="wbx-field">
             <span class="wbx-label">申请状态</span>
-            <select v-model.number="activeRecord.status" class="wbx-select" data-testid="wb-active-status">
+            <select :value="activeRecord.status" class="wbx-select" data-testid="wb-active-status" @change="setActiveStatus">
               <option v-for="status in LEAVE_STATUS_OPTIONS" :key="status" :value="status">{{ LEAVE_STATUS_META[status].label }}</option>
             </select>
           </label>
