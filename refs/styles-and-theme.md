@@ -244,21 +244,21 @@ body { min-height:100dvh; padding:12px; display:flex; align-items:center; justif
 | 高设备在矮屏幕直接截断 | fit-to-stage 缩放 + 可滚动工作台；实际布局像素始终等于所选设备尺寸 |
 | 健康检查暴露上游与实际壳版本，代理保存真实 Cookie 并可转发任意方法 | 本地版无上游代理、无凭证、无跨域请求；仅浏览器本地数据 |
 
-## 6. 本地复刻实现对照（2026-12-31 纠偏后）
+## 8. 本地复刻实现对照（2026-12-31 纠偏后）
 
-### 6.1 样式源与隔离
+### 8.1 样式源与隔离
 
 - 唯一 Layui 依赖为 `node_modules/layui`（npm 锁定 **2.6.0**，不是 2.5.6）；`src/main.ts` 仅引入 `layui/dist/css/layui.css`。仓库无 `public/vendor/layui` 副本。
 - 层叠顺序：`layui.css` → `base.css`（桌面侧栏/外壳与 `.app-viewport` 容器结构）→ `classic-upstream.css`（脱敏提取的 194 行纯规则，全部以 `.app-viewport` 开头）→ `classic-overrides.css`（暗色基线补全）→ 各页面引入的 `classic-light.css` / `classic-pages.css`。
 - 工作台组件样式 scoped（`device-workbench.css`），所有类以 `wb-` / `device-` 为前缀；预览内业务外观（导航、表单、卡片、徽标、弹窗）全部来自 `classic-*`。
 
-### 6.2 导航修正
+### 8.2 导航修正
 
 - `.classic-header` 60px；`ul.layui-nav.app-classic-nav` 背景暗 `#303030` / 亮 `#f0f0f0`，文字暗 `rgb(191,191,191)` / 亮 `#000`。
 - `.app-classic-nav > .layui-nav-item.layui-this::after` 固定为 `left: 0; top: auto; bottom: 0; width: 100%; height: 5px; background: #7bc5ae`；不再出现 `top: 0; height: 50px` 的整块绿色。`nav-account` 在 `/account` 路由同样显示激活条。
-- 头像为本地生成的圆形首字/色相（`avatar.initials`、`avatar.hue`），右侧保留原版 `.layui-nav-more` 三角；下拉 `.nav-account-menu` 暗色用 `#2d3132`/浅边框，亮色白底。
+- 头像为本地生成的圆形首字/色相，或侧栏上传并压缩后的本地头像（`avatar.hue`、可选 `avatar.dataUrl`）；首字自动取当前姓名第一个字，不再单独持久化首字。右侧保留原版 `.layui-nav-more` 三角；下拉 `.nav-account-menu` 暗色用 `#2d3132`/浅边框，亮色白底。
 
-### 6.3 关键色值（与 refs 第 2 节的落地对应）
+### 8.3 关键色值（与 refs 第 2 节的落地对应）
 
 | 元素 | 暗色实现 | 亮色实现 |
 | --- | --- | --- |
@@ -269,26 +269,27 @@ body { min-height:100dvh; padding:12px; display:flex; align-items:center; justif
 | `label.layui-form-label` | `#383d3f` | `#fbfbfb` |
 | `input.layui-input` / `textarea` / `.layui-card` | `#2d3132` | `#fff` |
 | `blockquote.layui-quote-nm` | 透明底，`border-left: 5px solid #009688` | 浅底，同左条 |
-| `#upload_button`、`#submit` | `#006057`，白字 | `#006057`，白字 |
-| `#reset` | `#712121`，白字 | `#712121`，白字 |
+| `#upload_button`、`#submit` | `#006057`，`rgb(191,191,191)` | `#009688`，`#fff` |
+| `#reset` / 绑定页重置 | `#712121`，`#fffafa` | `#fff`，`#555`，边框 `#c9c9c9` |
 | 徽标蓝 / 橙 / 红 | `#0080E0` / `#c09020` / `#D00000`，白字 | 同色 |
 | 账户标签 / 行分隔线 | `#4195b7` / `#8e8e8e` | `#4195b7` / `#ddd` |
 | 底部版本号 `.releave_div` | `#999` 居中 | 同色 |
 
-### 6.4 响应式与溢出
+### 8.4 响应式与溢出
 
 - 预览布局断点由**容器宽度**（不是浏览器窗口）决定：375、390、393、402、430、360、384、412 与自定义 280–1200 下 `.app-viewport` 自身宽度恒等于目标宽度；`assertNoHorizontalOverflow` 检查 `.app-main.scrollWidth <= clientWidth` 及可见元素不越过视口左右边界。
-- 销假分页在 390 宽下按 12px 字号压缩：`#pagebar` 左右 padding 2px，链接 padding 0 8px、margin 0 1.5px，跳页输入框宽 30px、“确定”按钮 padding 0 6px；当前页 1/2 与“到第 [当前页] 页 确定”单行完整显示。
-- 账户页 7 个标签在上、值在下的字段行 + 系统设置两行 + 版本号在 390×844 内完整可见；360 宽自动换行不溢出。
+- 销假页已精简为 4 张静态示例卡片，不提供分页、详情展开或业务操作。
+- 账户页 6 个标签在上、值在下的字段行 + 系统设置两行 + 版本号在 390×844 内完整可见；360 宽自动换行不溢出。
 - 上传按钮在宽 390 时保持全宽；证明缩略图最大宽不超过 `#progress_div` 的 100%。
 
-### 6.5 日期弹层（DateTimePicker）样式
+### 8.5 日期弹层（DateTimePicker）样式
 
 - 触发 input 使用标准 `.layui-input`（暗 `#2d3132` / 亮 `#fff`），无图标、无多余辅助字；与普通输入同高、同圆角（Layui 默认 2px）。
 - 弹层 `.laydate-dtp` 参考原版 Laydate 布局：暗色背景 `#2d3132`，标题/快速选项/时间列背景 `rgb(56,61,63)`，选中日 `#009688`，格内文字 `#d2d2d2` / 禁用 `#666`；亮色对应 `#fff` 与 `#009688`。小时 24 项、分钟固定 6 项（00/10/20/30/40/50），弹层宽度 318px，在 280 宽视口内自适应不溢出。
 - 弹层坐标以 `.leave-page`（无则 `.app-main`、`.app-viewport`）为原点，避免头部 60px 造成下移；打开后下一次 tick 滚动选中项入视野。
 
-### 6.6 原版弹窗 / 上传区域
+### 8.6 原版弹窗 / 上传区域
 
-- `BaseModal` 支持 `variant` 属性（`BaseModal.vue` 会拼接 `modal-panel--${variant}`），但当前 ReportDialog/ConfirmDialog 未显式传 `variant="layui"`；预览内的原版 layer 外观由 `classic-pages.css` 对 `.app-viewport .modal-panel` / `.modal-header` / `.modal-body` / `.modal-footer` 的作用域规则覆盖：标题 `rgb(43,43,44)`、内容 `rgb(34,34,37)`、按钮主色 `#1571b5`、次色 `#7d7d7d`、直角小圆角。
+- 预览内仍保留 `BaseModal` / `ConfirmDialog`（用于申请重置确认等），样式由 `classic-pages.css` 的暗色规则与 `classic-light.css` 的浅色规则共同覆盖，且全部限定 `.app-viewport`。浅色：遮罩 `rgba(0,0,0,.38)`、面板 `#fff`、标题栏 `#f8f8f8`、关闭 `#777`、取消 `#f2f2f2/#333`、主按钮 `#009688/#fff`、危险按钮 `#d00000/#fff`。旧的 `ReportDialog`、记录 CRUD 与销假业务按钮已删除。
+- 浅色 `/bind` 提交按钮 `#submit` 为 `#009688/#fff`，重置为 `#fff/#555` 边框 `#c9c9c9`；不得再写会压过 `classic-light.css` 的暗色 `!important`。浅色下拉、开关开启态与弹窗的回归断言见 `tests/e2e/theme-toast-avatar.spec.ts`。
 - `#progress_div` 仅在选定证明后显示，样式沿用 Layui 文本链接（`.proof-link`）与 36px 高缩略图，无现代卡片阴影、无“本地/演示”标签。
