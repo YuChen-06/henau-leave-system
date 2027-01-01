@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check, Download, FileCheck2, Monitor, MonitorCog, Moon, Pencil, Sun } from 'lucide-vue-next'
+import { computeAutoFullscreen } from '../lib/viewport'
 import WorkbenchContentPanel from './workbench/WorkbenchContentPanel.vue'
 import WorkbenchExportPanel from './workbench/WorkbenchExportPanel.vue'
 import { useLeaveStore } from '../stores/leave'
@@ -18,13 +19,6 @@ const store = useLeaveStore()
 const preview = useDevicePreview()
 type WorkbenchTab = 'devices' | 'content' | 'export'
 const activeTab = ref<WorkbenchTab>('content')
-
-function computeAutoFullscreen(): boolean {
-  if (typeof window === 'undefined') return false
-  const narrow = window.innerWidth < 900
-  const touchDevice = window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 1100
-  return narrow || touchDevice
-}
 
 const isFullscreen = ref(computeAutoFullscreen())
 const stageRef = ref<HTMLElement | null>(null)
@@ -44,10 +38,27 @@ const scaleWrapperStyle = computed(() => ({
   height: `${Math.round(outerHeight.value * scale.value)}px`,
 }))
 
-const groups = computed(() => [
-  { key: 'iOS', label: 'iOS', items: preview.presets.filter((preset) => preset.family === 'iOS') },
-  { key: 'Android', label: 'Android', items: preview.presets.filter((preset) => preset.family === 'Android') },
-])
+const deviceQuery = ref('')
+const groups = computed(() => {
+  const query = deviceQuery.value.trim().toLowerCase()
+  return [
+    { key: 'iOS', label: 'iOS', items: preview.presets.filter((preset) => preset.family === 'iOS') },
+    { key: 'Android', label: 'Android', items: preview.presets.filter((preset) => preset.family === 'Android') },
+  ]
+    .map((group) => ({
+      ...group,
+      items: query
+        ? group.items.filter((preset) =>
+            [preset.label, preset.note, preset.family, `${preset.width}`, `${preset.height}`, `${preset.width}×${preset.height}`, `${preset.width}x${preset.height}`]
+              .join(' ')
+              .toLowerCase()
+              .includes(query),
+          )
+        : group.items,
+    }))
+    .filter((group) => group.items.length > 0)
+})
+const filteredDeviceCount = computed(() => groups.value.reduce((total, group) => total + group.items.length, 0))
 
 function glyphStyle(preset: DevicePreset): Record<string, string> {
   const height = 22
@@ -207,8 +218,21 @@ function syncDraftFromStore(): void {
       <section class="wb-section" aria-labelledby="wb-devices-title">
         <div class="wb-section-head">
           <h2 id="wb-devices-title">机型视口</h2>
-          <span>{{ preview.presets.length }} 组标称尺寸</span>
+          <span data-testid="device-count">{{ filteredDeviceCount }} / {{ preview.presets.length }} 组标称尺寸</span>
         </div>
+
+        <label class="preset-search">
+          <span class="sr-only">搜索机型、品牌或宽度</span>
+          <input
+            v-model="deviceQuery"
+            class="preset-search-input"
+            type="search"
+            inputmode="search"
+            placeholder="搜索品牌、型号或宽度，如 Pixel、360"
+            data-testid="device-search"
+            aria-label="搜索机型、品牌或宽度"
+          />
+        </label>
 
         <div v-for="group in groups" :key="group.key" class="preset-group">
           <p class="preset-group-label">{{ group.label }} <span>{{ group.items.length }}</span></p>
@@ -237,6 +261,7 @@ function syncDraftFromStore(): void {
             </button>
           </div>
         </div>
+        <p v-if="!groups.length" class="preset-empty" data-testid="device-search-empty">没有匹配的机型，请尝试型号、品牌或宽度数字。</p>
       </section>
 
       <section class="wb-section wb-custom" aria-labelledby="wb-custom-title">

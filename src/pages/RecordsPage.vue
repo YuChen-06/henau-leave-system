@@ -4,6 +4,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
 import BaseModal from '../components/ui/BaseModal.vue'
 import RecordCard from '../components/records/RecordCard.vue'
 import { useLeaveStore } from '../stores/leave'
+import { usePreferencesStore } from '../stores/preferences'
 import { useToast } from '../composables/useToast'
 import { formatDateTime } from '../lib/datetime'
 import { EVIDENCE_ERROR_MESSAGES, getExtension, validateEvidenceFile } from '../lib/evidence-file'
@@ -14,15 +15,16 @@ import type { EvidenceMeta, LeaveRecord } from '../types/leave'
 
 const PAGE_SIZE = 6
 const store = useLeaveStore()
+const preferences = usePreferencesStore()
 const { pushPreviewToast } = useToast()
 
-const currentPage = ref(1)
 const jumpPage = ref('1')
 const hasRecords = computed(() => store.state.records.length > 0)
 const recordsNotice = computed(() => store.state.recordsNotice.trim())
 const allRecords = computed(() => store.state.records)
 const totalPages = computed(() => Math.max(1, Math.ceil(allRecords.value.length / PAGE_SIZE)))
 const allPages = computed(() => Array.from({ length: totalPages.value }, (_, index) => index + 1))
+const currentPage = ref(Math.min(Math.max(1, preferences.recordsPage), totalPages.value))
 const pageRecords = computed(() => {
   const start = (currentPage.value - 1) * PAGE_SIZE
   return allRecords.value.slice(start, start + PAGE_SIZE)
@@ -31,12 +33,24 @@ const pageRecords = computed(() => {
 watch(totalPages, (total) => {
   if (currentPage.value > total) currentPage.value = total
 })
-watch(currentPage, (page) => {
-  jumpPage.value = String(page)
-})
 watch(
-  pageRecords,
-  (items) => {
+  currentPage,
+  (page) => {
+    jumpPage.value = String(page)
+    preferences.setRecordsPage(page)
+  },
+  { immediate: true },
+)
+watch(
+  () => preferences.recordsPage,
+  (page) => {
+    const target = Math.min(Math.max(1, page), totalPages.value)
+    if (currentPage.value !== target) currentPage.value = target
+  },
+)
+watch(
+  [pageRecords, () => store.activeRecordId],
+  ([items]) => {
     if (items.length && !items.some((item) => item.id === store.activeRecordId)) {
       store.setActiveRecord(items[0].id)
     }
