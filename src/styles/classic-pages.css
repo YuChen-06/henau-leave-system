@@ -88,6 +88,12 @@
   font-size: 14px;
   line-height: 30px;
 }
+/* Layui 的 .layui-row 清除浮动伪元素在 flex 容器里会变成额外项，导致键值行与按钮整体偏移。 */
+.app-viewport .records-classic .record_detail .layui-row::before,
+.app-viewport .records-classic .record_detail .layui-row::after {
+  display: none !important;
+  content: none !important;
+}
 .app-viewport .records-classic .record-line,
 .app-viewport .records-classic .record-block-row {
   display: flex;
@@ -95,8 +101,8 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 30px;
-  padding: 4px 0;
-  line-height: 22px;
+  padding: 3px 0;
+  line-height: 30px;
 }
 .app-viewport .records-classic .record-block-row {
   flex-direction: column;
@@ -111,11 +117,17 @@
   flex: none;
   color: rgb(191, 191, 191);
   font-size: 14px;
-  line-height: 22px;
+  line-height: 30px;
+  text-align: left;
 }
 .app-viewport .records-classic .record-value {
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 66%;
+  margin-left: auto;
+  color: rgb(191, 191, 191);
+  font-size: 14px;
+  line-height: 30px;
   text-align: right;
   text-indent: 0;
   word-break: break-all;
@@ -128,13 +140,20 @@
   max-width: none;
   min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 0 8px;
   color: rgb(191, 191, 191);
   font-size: 14px;
-  line-height: 22px;
+  line-height: 30px;
   text-indent: 2em;
   word-break: break-all;
   overflow-wrap: anywhere;
+}
+/* 缘由标题行不画线；只在正文最后一行下方画一条内缩到正文宽度的分隔线。 */
+.app-viewport .records-classic .record-block-row.reason-row {
+  border-bottom: 0 !important;
+}
+.app-viewport .records-classic .record-block-row.reason-row .record-reason {
+  border-bottom: 1.2px solid #8e8e8e;
 }
 .app-viewport .records-classic .record-detail .record-block-row .record-reason { margin: 0; }
 .app-viewport .records-classic .evidence_link_font { color: #2060d0 !important; cursor: pointer; }
@@ -146,7 +165,7 @@
   min-width: 0;
   max-width: none;
   min-height: 60px;
-  margin: 0 0 6px;
+  margin: 4px 0 6px;
   padding: 6px 10px;
   border: 1px solid rgb(191, 191, 191);
   border-radius: 2px;
@@ -157,20 +176,24 @@
   resize: vertical;
 }
 .app-viewport .records-classic .button_div {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  margin: 10px 0 5px;
+  justify-content: center;
+  gap: 10px;
+  width: calc(100% - 10px);
+  margin: 14px auto 4px;
   padding: 0;
   text-align: center;
 }
 .app-viewport .records-classic .button_div .layui-btn {
   display: inline-flex;
+  flex: 1 1 0;
   float: none;
   align-items: center;
   justify-content: center;
   width: auto !important;
+  min-width: 0;
   max-width: 100%;
   height: 38px;
   margin: 0 !important;
@@ -184,16 +207,9 @@
   white-space: nowrap;
   box-shadow: none;
 }
-.app-viewport .records-classic .button_div .layui-col-xs4 { grid-column: span 4; }
-.app-viewport .records-classic .button_div .layui-col-xs8 { grid-column: span 8; }
-.app-viewport .records-classic .button_div .layui-col-xs10 { grid-column: 2 / span 10; }
-.app-viewport .records-classic .button_div .layui-col-xs12 { grid-column: span 12; }
+.app-viewport .records-classic .button_div .layui-btn,
 .app-viewport .records-classic .button_div .upload_button_button {
   background-color: #006057 !important;
-  color: rgb(191, 191, 191) !important;
-}
-.app-viewport .records-classic .button_div .layui-btn:not(.upload_button_button):not(.layui-btn-warm) {
-  background-color: #009688 !important;
   color: rgb(191, 191, 191) !important;
 }
 .app-viewport .records-classic .button_div .layui-btn-warm {
@@ -201,9 +217,75 @@
   color: rgb(191, 191, 191) !important;
 }
 .app-viewport .records-classic .button_div .layui-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+.app-viewport .records-classic .card_header .layui-bg-red { background-color: #D00000 !important; }
+.app-viewport .records-classic .card_header .layui-bg-orange { background-color: #c09020 !important; }
+.app-viewport .records-classic .card_header .layui-bg-blue { background-color: #0080E0 !important; }
 .app-viewport .records-classic .records-empty { padding: 48px 15px; color: #999; text-align: center; }
 .app-viewport .records-classic .records-upload-error { margin: 8px 0 0; color: #ff6b6b; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
-.app-viewport .records-classic #pagebar { margin-top: 10px; }
+.app-viewport .records-classic #pagebar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 28px;
+  white-space: nowrap;
+}
+.app-viewport .records-classic #pagebar > a,
+.app-viewport .records-classic #pagebar > span {
+  flex: none;
+  height: 28px;
+  min-width: 28px;
+  margin: 0 !important;
+  padding: 0 5px !important;
+  border-radius: 4px !important;
+  font-size: 12px;
+  line-height: 28px;
+  text-align: center;
+}
+.app-viewport .records-classic #pagebar .layui-laypage-count,
+.app-viewport .records-classic #pagebar .layui-laypage-skip {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: rgb(191, 191, 191) !important;
+}
+.app-viewport .records-classic #pagebar .layui-laypage-skip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  margin-left: 2px !important;
+  line-height: 28px;
+}
+.app-viewport .records-classic #pagebar input {
+  width: 32px !important;
+  height: 28px !important;
+  margin: 0 3px !important;
+  padding: 0 2px !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  background-color: #2d3132 !important;
+  color: rgb(191, 191, 191) !important;
+  font-size: 12px !important;
+  line-height: 28px !important;
+  text-align: center;
+}
+.app-viewport .records-classic #pagebar button {
+  width: auto !important;
+  height: 28px !important;
+  min-width: 0 !important;
+  margin: 0 0 0 3px !important;
+  padding: 0 7px !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  background-color: #2d3132 !important;
+  color: rgb(191, 191, 191) !important;
+  font-size: 12px !important;
+  line-height: 28px !important;
+}
 
 /* ── 原版 Layui layer 风格的预览内弹窗（固定在 .app-viewport 内） ── */
 .app-viewport .modal-root {
