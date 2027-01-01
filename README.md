@@ -67,7 +67,7 @@ npx wrangler@4 deploy    # 发布到 https://leavehau.ychub.xyz
 ```bash
 VITE_BASE=/henau-leave-system/ npm run build
 cp dist/index.html dist/404.html
-for route in apply records account bind; do mkdir -p "dist/$route" && cp dist/index.html "dist/$route/index.html"; done
+for route in apply records account bind; do cp dist/index.html "dist/$route.html"; done
 VITE_BASE=/henau-leave-system/ npm run preview
 ```
 
