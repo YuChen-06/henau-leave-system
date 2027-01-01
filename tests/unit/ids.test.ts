@@ -1,26 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { OBSERVED_LATEST_LEAVE_NUMBER, nextLeaveNumber } from '../../src/lib/ids'
+import {
+  LEAVE_NUMBER_MAX,
+  LEAVE_NUMBER_MIN,
+  nextLeaveNumber,
+} from '../../src/lib/ids'
 
 describe('nextLeaveNumber', () => {
-  it('在最新观测编号之上生成 6 位数字且不重复', () => {
+  it('在 No.337300–No.339999 内生成 No.33xxxx 且不重复', () => {
     for (let i = 0; i < 200; i += 1) {
       const value = nextLeaveNumber([])
-      expect(value).toMatch(/^\d{6}$/)
-      expect(Number(value)).toBeGreaterThan(OBSERVED_LATEST_LEAVE_NUMBER)
-      expect(Number(value)).toBeLessThanOrEqual(999999)
+      expect(value).toMatch(/^33\d{4}$/)
+      expect(Number(value)).toBeGreaterThanOrEqual(LEAVE_NUMBER_MIN)
+      expect(Number(value)).toBeLessThanOrEqual(LEAVE_NUMBER_MAX)
     }
   })
 
-  it('高于现有最大编号并避开已使用编号', () => {
-    const records = [{ leaveNumber: '337297' }, { leaveNumber: '500000' }, { leaveNumber: 'LV-2026-0001' }]
-    for (let i = 0; i < 100; i += 1) {
-      const value = Number(nextLeaveNumber(records))
-      expect(value).toBeGreaterThan(500000)
-      expect(value).not.toBe(500000)
-    }
+  it('避开已使用的编号及旧数据中的其它编号', () => {
+    const records = [
+      ...Array.from({ length: 2699 }, (_, index) => ({ leaveNumber: String(337300 + index) })),
+      { leaveNumber: '500000' },
+      { leaveNumber: 'No.337399' },
+    ]
+    expect(nextLeaveNumber(records)).toBe('339999')
   })
 
-  it('编号耗尽时明确失败', () => {
-    expect(() => nextLeaveNumber([{ leaveNumber: '999999' }])).toThrow('假务编号空间已用尽')
+  it('整个 33 区间耗尽时明确失败', () => {
+    const records = Array.from(
+      { length: LEAVE_NUMBER_MAX - LEAVE_NUMBER_MIN + 1 },
+      (_, index) => ({ leaveNumber: String(LEAVE_NUMBER_MIN + index) }),
+    )
+    expect(() => nextLeaveNumber(records)).toThrow('假务编号空间已用尽')
   })
 })
