@@ -20,7 +20,6 @@ const ALLOWED_MEDIA = new Set([
   'tests/e2e/fixtures/proof.png',
   'docs/screenshots/workbench-dark-apply.png',
   'docs/screenshots/workbench-light-records.png',
-  'docs/screenshots/mobile-light-bind.png',
 ])
 const DUMMY_PHONES = new Set(['13800000000', '13900000000', '13800138000'])
 const SKIP_CONTENT = new Set(['package-lock.json'])
