@@ -1,6 +1,6 @@
 /* ==========================================================================
-   HENAU LeaveSystem · 工作台设计令牌与通用控件
-   中性灰 + 原版 #006057/#009688 强调色，小圆角、细边框、无渐变发光。
+   HENAU LeaveSystem · 界面设计令牌与通用控件
+   暗色中性灰 + 原版 #006057/#009688 强调色；浅色侧栏与手机编辑层使用暖纸色。
    手机预览内部的版式与配色由 classic-*.css 独立负责。
    ========================================================================== */
 
@@ -91,6 +91,49 @@
   --shadow-lg: 0 24px 56px -18px rgba(0, 0, 0, 0.7);
 }
 
+/* 浅色工作区的暖纸色令牌：只作用于桌面侧栏、手机编辑抽屉/弹窗；.app-viewport 仍走 classic-light.css。 */
+html[data-theme='light'] .wb-side,
+html[data-theme='light'] .med-panel,
+html[data-theme='light'] .save-sheet {
+  --bg: #f7f3e8;
+  --surface: #fbf8f0;
+  --surface-2: #fffdf7;
+  --surface-3: #efe9d8;
+  --surface-hover: #efe9d8;
+  --border: #e2dac7;
+  --border-strong: #cfc5ad;
+  --text: #2c2a25;
+  --text-muted: #6e6a5e;
+  --text-faint: #6e6a5e;
+
+  --primary: #006057;
+  --primary-hover: #007066;
+  --primary-strong: #006057;
+  --primary-soft: rgba(0, 96, 87, 0.08);
+  --primary-soft-strong: rgba(0, 96, 87, 0.14);
+  --primary-border: rgba(0, 96, 87, 0.3);
+  --on-primary: #ffffff;
+  --focus-ring: rgba(0, 96, 87, 0.28);
+
+  --danger: #8d2f27;
+  --danger-strong: #712121;
+  --danger-soft: rgba(113, 33, 33, 0.07);
+  --danger-border: rgba(113, 33, 33, 0.28);
+  --warning: #765310;
+  --warning-soft: rgba(160, 120, 40, 0.1);
+  --warning-border: rgba(160, 120, 40, 0.28);
+  --on-warning: #ffffff;
+  --success: #2f6b52;
+  --success-soft: rgba(47, 107, 82, 0.08);
+  --success-border: rgba(47, 107, 82, 0.26);
+
+  --shadow-sm: 0 1px 2px rgba(92, 74, 38, 0.08);
+  --shadow-card: 0 1px 3px rgba(92, 74, 38, 0.1);
+  --shadow-lg: 0 20px 48px -16px rgba(60, 48, 24, 0.34);
+}
+html[data-theme='light'] .wb-side,
+html[data-theme='light'] .med-panel { background-color: #f7f3e8; color: #2c2a25; }
+
 body {
   margin: 0;
   overflow: hidden;
@@ -115,7 +158,7 @@ body {
   [hidden] { display: none !important; }
 }
 
-/* 工作台内的 Lucide 图标统一线宽；预览内 Layui 图标不受影响。 */
+/* 编辑界面内的 Lucide 图标统一线宽；预览内 Layui 图标不受影响。 */
 @scope (.workbench) to (.app-viewport) {
   svg.lucide { stroke-width: 1.75; flex: none; }
 }
@@ -279,7 +322,7 @@ body {
 .badge--gray { color: var(--tone-gray-fg); background: var(--tone-gray-bg); border-color: var(--tone-gray-border); }
 
 /* --------------------------------------------------------------------------
-   弹窗（固定在 .app-viewport 内；工作台备份弹窗位于预览外，直接用这里的令牌）
+   弹窗（固定在 .app-viewport 内；侧栏/抽屉里的备份弹窗位于预览外，直接用这里的令牌）
    -------------------------------------------------------------------------- */
 .modal-root {
   position: absolute;
@@ -431,7 +474,7 @@ body {
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(6px); }
 .toast-move { transition: transform 0.2s ease; }
 
-/* 工作台级提示：固定在桌面舞台/侧栏层，不进入 .app-viewport，也不参与截图。 */
+/* 全局提示：固定在桌面舞台/侧栏层，不进入 .app-viewport，也不参与截图。 */
 .toast-region--workbench {
   position: fixed;
   left: 50%;
