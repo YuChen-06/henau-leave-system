@@ -429,6 +429,13 @@ async function confirmReset(): Promise<void> {
             <span>{{ preferences.exportFullPage ? '整页长图' : '当前屏幕' }}</span>
           </span>
         </label>
+        <label class="wbx-field wbx-check-field">
+          <span class="wbx-label">显示销假导航红点</span>
+          <span class="wbx-check-row">
+            <input v-model="preferences.showRecordsDot" type="checkbox" data-testid="wb-show-records-dot-advanced" />
+            <span>{{ preferences.showRecordsDot ? '已开启' : '已关闭' }}</span>
+          </span>
+        </label>
 
         <div class="wbx-data-actions">
           <input

@@ -168,9 +168,11 @@ describe('偏好 store 持久化与清理', () => {
     expect(store.exportFormat).toBe('png')
     expect(store.exportRatio).toBe(2)
     expect(store.exportFullPage).toBe(false)
+    expect(store.showRecordsDot).toBe(false)
 
     store.selectPreset('iphone-16-pro-max')
     store.setExportFormat('webp')
+    store.showRecordsDot = true
     store.setRecordExpanded('rec-1', true)
     store.setActiveRecordId('rec-2')
     store.setRecordsPage(2)
@@ -180,6 +182,7 @@ describe('偏好 store 持久化与清理', () => {
     expect(readPreferenceRecord()).toMatchObject({
       devicePresetId: 'iphone-16-pro-max',
       exportFormat: 'webp',
+      showRecordsDot: true,
       expandedRecordIds: ['rec-1'],
       activeRecordId: 'rec-2',
       recordsPage: 2,
@@ -217,6 +220,7 @@ describe('偏好 store 持久化与清理', () => {
         customHeight: 'tall',
         exportFormat: 'bmp',
         exportRatio: 9,
+        showRecordsDot: 'yes',
         expandedRecordIds: ['a', 'a', 3],
         recordsPage: 0,
       }),
@@ -227,6 +231,7 @@ describe('偏好 store 持久化与清理', () => {
     expect(store.customHeight).toBe(DEFAULT_CUSTOM_HEIGHT)
     expect(store.exportFormat).toBe('png')
     expect(store.exportRatio).toBe(2)
+    expect(store.showRecordsDot).toBe(false)
     expect(store.expandedRecordIds).toEqual(['a'])
     expect(store.recordsPage).toBe(1)
   })
@@ -235,6 +240,7 @@ describe('偏好 store 持久化与清理', () => {
     const store = usePreferencesStore()
     store.selectPreset('iphone-430')
     store.setExportFormat('webp')
+    store.showRecordsDot = true
     store.setCustomSize(414, 896)
     store.setRecordExpanded('rec-x', true)
     store.setActiveRecordId('rec-x')
@@ -247,6 +253,7 @@ describe('偏好 store 持久化与清理', () => {
     expect(store.exportFormat).toBe('png')
     expect(store.exportRatio).toBe(2)
     expect(store.exportFullPage).toBe(false)
+    expect(store.showRecordsDot).toBe(false)
     expect(store.expandedRecordIds).toEqual([])
     expect(store.activeRecordId).toBe('')
     expect(store.recordsPage).toBe(1)

@@ -2,9 +2,11 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useLeaveStore } from '../stores/leave'
+import { usePreferencesStore } from '../stores/preferences'
 import { avatarInitial } from '../lib/avatar'
 
 const store = useLeaveStore()
+const preferences = usePreferencesStore()
 const route = useRoute()
 const emit = defineEmits<{ profileClick: [] }>()
 
@@ -34,7 +36,7 @@ const avatarText = computed(() =>
         <RouterLink to="/apply" data-testid="nav-apply">请假</RouterLink>
       </li>
       <li class="layui-nav-item" :class="{ 'layui-this': isRecords }">
-        <RouterLink to="/records" data-testid="nav-records">销假<span class="layui-badge-dot"></span></RouterLink>
+        <RouterLink to="/records" data-testid="nav-records">销假<span v-if="preferences.showRecordsDot" class="layui-badge-dot" data-testid="nav-records-dot"></span></RouterLink>
       </li>
       <li class="layui-nav-item float_right nav-account">
         <a href="javascript:;" class="nav-avatar-trigger" :aria-label="`当前用户：${store.state.account.displayName}`" data-testid="header-profile" @click.prevent="emit('profileClick')">
