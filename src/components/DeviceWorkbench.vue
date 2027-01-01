@@ -17,7 +17,7 @@ const FRAME_PADDING = 10
 const store = useLeaveStore()
 const preview = useDevicePreview()
 type WorkbenchTab = 'devices' | 'content' | 'export'
-const activeTab = ref<WorkbenchTab>('devices')
+const activeTab = ref<WorkbenchTab>('content')
 
 function computeAutoFullscreen(): boolean {
   if (typeof window === 'undefined') return false
@@ -192,11 +192,11 @@ function syncDraftFromStore(): void {
       </header>
 
       <nav class="wb-tabs" aria-label="侧边栏功能">
-        <button type="button" class="wb-tab" :class="{ 'is-active': activeTab === 'devices' }" :aria-pressed="activeTab === 'devices'" data-testid="wb-tab-devices" @click="activeTab = 'devices'">
-          <Monitor :size="15" /><span>机型</span>
-        </button>
         <button type="button" class="wb-tab" :class="{ 'is-active': activeTab === 'content' }" :aria-pressed="activeTab === 'content'" data-testid="wb-tab-content" @click="activeTab = 'content'">
           <Pencil :size="15" /><span>内容编辑</span>
+        </button>
+        <button type="button" class="wb-tab" :class="{ 'is-active': activeTab === 'devices' }" :aria-pressed="activeTab === 'devices'" data-testid="wb-tab-devices" @click="activeTab = 'devices'">
+          <Monitor :size="15" /><span>机型</span>
         </button>
         <button type="button" class="wb-tab" :class="{ 'is-active': activeTab === 'export' }" :aria-pressed="activeTab === 'export'" data-testid="wb-tab-export" @click="activeTab = 'export'">
           <Download :size="15" /><span>截图导出</span>
@@ -207,7 +207,7 @@ function syncDraftFromStore(): void {
       <section class="wb-section" aria-labelledby="wb-devices-title">
         <div class="wb-section-head">
           <h2 id="wb-devices-title">机型视口</h2>
-          <span>8 组标称尺寸</span>
+          <span>{{ preview.presets.length }} 组标称尺寸</span>
         </div>
 
         <div v-for="group in groups" :key="group.key" class="preset-group">

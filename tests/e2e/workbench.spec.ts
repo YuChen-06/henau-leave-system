@@ -4,13 +4,19 @@ import { assertNoHorizontalOverflow, openSidebarGroup, trackErrors } from './hel
 
 const PRESETS = [
   { id: 'iphone-se', width: 375, height: 667 },
+  { id: 'iphone-13-mini', width: 375, height: 812 },
   { id: 'iphone-390', width: 390, height: 844 },
   { id: 'iphone-393', width: 393, height: 852 },
   { id: 'iphone-402', width: 402, height: 874 },
   { id: 'iphone-430', width: 430, height: 932 },
+  { id: 'iphone-16-pro-max', width: 440, height: 956 },
+  { id: 'android-360-780', width: 360, height: 780 },
   { id: 'android-360', width: 360, height: 800 },
   { id: 'android-384', width: 384, height: 854 },
+  { id: 'android-393-873', width: 393, height: 873 },
+  { id: 'android-390', width: 390, height: 844 },
   { id: 'android-412', width: 412, height: 915 },
+  { id: 'android-428', width: 428, height: 926 },
 ]
 
 function pngSize(buffer: Buffer): { width: number; height: number } {
@@ -64,11 +70,14 @@ async function openAdvanced(page: Page): Promise<void> {
   await openSidebarGroup(page, '高级选项')
 }
 
-test('8 组机型预设、自定义宽高与窄屏自动无壳逐一切换无溢出', async ({ page }) => {
+test('14 组 iOS / Android 机型预设、自定义宽高与窄屏自动无壳逐一切换无溢出', async ({ page }) => {
   const errors = trackErrors(page)
   await page.setViewportSize({ width: 1360, height: 960 })
   await page.goto('/apply')
   await expect(page.locator('[data-testid="workbench-desktop"]')).toBeVisible()
+  await page.locator('[data-testid="wb-tab-devices"]').click()
+  await expect(page.locator('.preset-btn')).toHaveCount(14)
+  await expect(page.locator('.preset-group-label')).toHaveText(['iOS 7', 'Android 7'])
 
   for (const preset of PRESETS) {
     await page.locator(`[data-testid="preset-${preset.id}"]`).click()
@@ -101,6 +110,7 @@ test('8 组机型预设、自定义宽高与窄屏自动无壳逐一切换无溢
 
   for (const route of ['/apply', '/records']) {
     await page.goto(route)
+    await page.locator('[data-testid="wb-tab-devices"]').click()
     if (route === '/records') {
       const headers = page.locator('[data-testid="record-card"] [data-testid="record-header"]')
       for (let index = 0; index < await headers.count(); index += 1) await headers.nth(index).click()
@@ -122,8 +132,10 @@ test('极简侧栏：品牌与高级选项、姓名联动首字头像、账户�
   await expect(page.locator('.wb-title')).toHaveText('HENAU LeaveSystem')
   await expect(page.locator('.wb-eyebrow')).toHaveText('v1.2.1')
   await expect(page.locator('.wb-foot')).toHaveCount(0)
-
-  await page.locator('[data-testid="wb-tab-content"]').click()
+  await expect(page.locator('.wb-tabs .wb-tab')).toHaveText(['内容编辑', '机型', '截图导出'])
+  await expect(page.locator('[data-testid="wb-tab-content"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-testid="wb-pane-content"]')).toBeVisible()
+  await expect(page.locator('[data-testid="wb-pane-devices"]')).toBeHidden()
   await expect(page.locator('[data-testid="wb-content-panel"]')).toBeVisible()
   await expect(page.locator('[data-testid="wb-avatar-initials"]')).toHaveCount(0)
   await expect(page.locator('[data-testid="wb-account-wechat"]')).toHaveCount(0)
@@ -245,7 +257,7 @@ test('日期弹层整十分钟与原版结构、证明上传校验、删除重�
   await expect(page.locator('[data-testid="evidence-thumb"]')).toBeVisible()
   await page.locator('#leave_comment').fill('参加学科竞赛。')
   await page.locator('#submit').click()
-  await expect(page.locator('.app-viewport')).toContainText(/申请已提交.*No\.\d{6}/)
+  await expect(page.locator('.app-viewport')).toContainText(/申请已提交，编号 No\.33\d{4}/)
   expect(errors).toEqual([])
 })
 

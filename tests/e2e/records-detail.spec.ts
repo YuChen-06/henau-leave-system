@@ -133,6 +133,7 @@ test('记录页展开详情：单按钮居中、缘由分隔线、徽标与分�
   await expect(first.locator('[data-testid="record-actions"]')).toHaveCount(0)
 
   // 最窄的 Android 360 预设下，展开详情与分页仍单行、无横向溢出。
+  await page.locator('[data-testid="wb-tab-devices"]').click()
   await page.locator('[data-testid="preset-android-360"]').click()
   const narrow = await page.evaluate(() => {
     const viewport = document.querySelector('.app-viewport') as HTMLElement
