@@ -186,17 +186,16 @@ report_time, report_comment
 - 运行模式只有**纯本地**一种：源码中不存在 `fetch`/XHR/WebSocket 调用，也不代理上游接口。`refs` 中记录的上游路径只用于解释字段和行为来源；任何提交、上传、销假、撤回、主题切换、绑定都只修改浏览器本地状态并持久化。
 - **写操作全部在本地闭环**：
   - 提交申请（`submitApplication`）：`validateApplyDraft` 全部通过后生成记录；`leaveNumber` 由 `nextLeaveNumber(records, now)` 随机生成 6 位编号（避开现存编号及抓包观测值 337297，范围 337298–999999；写满时提交报错并拒绝覆盖）；`status=0`（待批准）；时长由起止时间计算；批假人转为一条 `approved: false` 的审批步骤；草稿中的证明元数据迁移到新记录 `evidenceByKey[rec.id]` 并同步 `evidenceStatus='uploaded'` / `evidenceName` / `evidenceId`，随后清空草稿和 `evidenceByKey.apply`；保留表单默认值/类型/批假人。
-  - 立即销假（`reportRecord`）：仅 `status=3`（已批准未销假）或 `5`（逾期未销假）可操作；状态 3 → `4` 正常销假，状态 5 → `6` 逾期已销假且**必须填写说明**（空白时返回“逾期销假需要填写原因说明。”）；写入 `reportTime` 与可选 `reportComment`。其他状态返回“当前状态不能销假。”；记录不存在返回“记录不存在或已被删除。”。
-  - 撤回申请（`withdrawRecord`）：仅待批准记录可撤回，`status=0` → `1`（已撤回），返回布尔值。
-  - 上传证明：可在已批准未销假（3）/逾期未销假（5）等需要证明的卡片上重传，更新 `evidenceStatus/name/id` 与对应 blob；删除证明后同步清理 `evidenceByKey` 和 IndexedDB，不留下孤儿文件。
+  - 销假页已精简为只读静态示例：不再提供立即销假、撤回申请、卡片上传证明、展开详情或分页；`reportRecord` / `withdrawRecord` / 记录 CRUD 等旧动作与弹窗组件已移除。
+  - 申请草稿中的证明支持选择、校验、预览、删除与重传，写入 `evidenceByKey.apply` 与 IndexedDB；提交时迁移到新记录。
 - **状态标签与徽标色**（`src/lib/leave-meta.ts`，`LEAVE_STATUS_META`）：0 待批准 blue `#0080E0`；1 已撤回 green；2 已驳回 red `#D00000`；3 已批准未销假 orange `#c09020`；4 正常销假 green；5 逾期未销假 red；6 逾期已销假 red；7 已截止 red；8 已续假 green。证明状态：`none` 未上传、`required` 需要但还未上传、`uploaded` 已上传、`reviewed` 已审核。
-- **卡片按钮判定**（`src/lib/leave-meta.ts` + `RecordCard.vue`）：`canWithdrawRecord` 仅状态 0 →“撤回申请”；`canReportRecord` 状态 3/5 →“立即销假”；`canUploadRecordEvidence` 为 `evidenceStatus` 是 `none` 或 `required`（对所有记录状态开放补传）→“上传证明”；`evidenceStatus` 为 `uploaded/reviewed` 时只读预览，不显示“上传证明”。撤回、销假等操作均先经弹窗确认再改本地 store。
+- **记录页只读展示**：`RecordCard.vue` 只显示编号、状态徽标与开始/截止时间；`RecordsPage.vue` 固定展示前 4 条示例记录，无操作按钮、无需状态判定函数。
 
 ### 7.2 表单校验（`src/lib/validation.ts`）
 
 - 申请（`validateApplyDraft`）：姓名必填且不超过 40 字符；请假类型必须存在；开始时间必填、格式有效且不早于当前时间，类型 `special=true` 时必须选择续假条目且开始时间需等于该条目的截止时间；截止时间必填、格式有效且晚于开始时间；批假人必填且存在；请假缘由必填且不超过 1000 字符。返回字段级错误并以 `.leave-field-error` 提示显示在对应控件下方（时间与下拉错误由控件内联呈现）。
 - 绑定（`BindPage.vue` 内校验）：姓名必填且不超过 30 个字符；学号必填并匹配 `^[A-Za-z0-9-]{4,24}$`；身份证号为选填，填写时只检查 `^(\d{15}|\d{17}[\dXx])$`；手机号必填并匹配 `^1[3-9]\d{9}$`。身份证号**只用于本次前端校验，不传 store、不写入 localStorage/IndexedDB**，提交成功即清空输入。
-- 绑定只更新 `account.displayName/studentNumber/phone`、按当前时间写 `bindTime`，保留专业班级/微信号/账户角色等本地示例信息，并同步当前申请草稿的姓名。
+- 绑定只更新 `account.displayName/studentNumber/phone`、按当前时间写 `bindTime`，保留专业班级/账户角色等本地示例信息，并同步当前申请草稿的姓名（微信号字段已移除）。
 
 ### 7.3 上传证明链路（`src/lib/evidence-file.ts`、`src/lib/evidence-db.ts`、`src/components/EvidenceUploader.vue`）
 
@@ -208,8 +207,8 @@ report_time, report_comment
 ### 7.4 本地存储、备份与重置
 
 - `localStorage` 键：`henau-leave:v1:state`（`STORAGE_KEY`，`src/lib/storage.ts`）；`indexedDB` 库：`henau-leave-evidence`，store：`files`。存储状态包含 `schemaVersion`、`theme`、`account`、`avatar`、`registerNotice`、`recordsNotice`、`applyConfig`、`applyDraft`、`evidenceByKey`、`records`（旧备份中的 `editMode` 兼容字段会被忽略，不再写入新状态）。`previewDataUrl` 只接受 PNG/JPEG/WebP/GIF/BMP 的 base64 data URL。
-- **JSON 导出**由侧栏底部“备份 / 导入 / 重置”打开“本地数据与配置”弹窗触发：`serializeBackup` 输出格式化后的完整状态 JSON（含证据缩略图 `previewDataUrl`，**不含**完整上传原图二进制；原始 Blob 留在 IndexedDB）。过旧的 `schemaVersion`、缺失/类型错误字段、未知枚举、不合法的记录编号、超过 2MB 的导入文件均拒绝并给出具体错误；校验通过后先展示摘要，由用户点击“确认覆盖导入”才调用 `store.importState(next)`，替换状态并只清理“旧状态引用但新状态不再引用”的证据 blob（本机备份仍引用的 IndexedDB 原图会保留），由持久化监听写回 `localStorage` 并提示导入成功，不刷新整页。
-- **恢复默认数据**：弹窗内“恢复默认数据”按钮先经 `ConfirmDialog` 二次确认，再调用 `store.resetAll()`：替换状态为默认值后清理全部旧证据 blob，状态恢复为 `createDefaultState()`（暗色、默认示例账户、默认申请草稿与配置、9 条示例记录），持久化监听写回 `localStorage`，关闭弹窗并提示“已恢复默认数据”。
+- **JSON 导出/导入**统一收在侧栏「内容编辑 › 高级选项」：`serializeBackup` 输出格式化后的完整状态 JSON（含证据缩略图 `previewDataUrl`，**不含**完整上传原图二进制；原始 Blob 留在 IndexedDB）。过旧的 `schemaVersion`、缺失/类型错误字段、未知枚举、不合法的记录编号、超过 2MB 的导入文件均拒绝并给出具体错误；校验通过后先展示摘要，确认后调用 `store.importState(next)`，替换状态并只清理“旧状态引用但新状态不再引用”的证据 blob，由持久化监听写回 `localStorage` 并提示导入成功，不刷新整页。
+- **恢复默认数据**位于同一「高级选项」中：经 `ConfirmDialog` 二次确认后调用 `store.resetAll()`，替换为默认状态并清理全部旧证据 blob，状态恢复为 `createDefaultState()`（暗色、默认示例账户、默认申请配置、9 条示例记录；销假页仅展示前 4 条），持久化写回 `localStorage` 并给出工作台级提示。
 - 主题切换（`setTheme`）写 store 与 `localStorage`；`ResolvedTheme`：`dark` 恒暗、`light` 恒亮、`auto` 按 `matchMedia('(prefers-color-scheme: dark)')` 并监听变化；`App.vue` 同步 `document.documentElement.dataset.theme`，只影响预览内样式，侧栏与弹窗由同一主题令牌驱动。
 
 ### 7.5 日期时间选择器
@@ -217,17 +216,17 @@ report_time, report_comment
 - 输入值统一为 `YYYY-MM-DD HH:mm`（24 小时制、两位月日时分、无秒）；最小粒度 10 分钟：分钟列仅 `00/10/20/30/40/50`，小时 00–23 全部列出；同一天早于当前时刻（或配置最小值）的单元格禁用；`确定` 在未选完整日期或时间无效时禁用；`取消`/点击外部/Escape 关闭且不改值。弹层无独立“此刻”自定义文案，保持原版 Laydate 的标题行、当前值与日历/时间双栏外观。
 - 提交/续假选择联动：请假类型切到 `special=true` 时自动选首条续假选项并把草稿开始时间同步为该续假条目的 `endTime`（`syncRenewalStart`），保证续假时间衔接；切回普通类型清空 `renewalId` 并恢复可用日期范围。
 
-### 7.6 分页与记录交互
+### 7.6 销假记录页（只读静态示例）
 
-- 销假页每页 6 条，`totalPages = Math.max(1, Math.ceil(records.length / 6))`；页码下拉不需要，使用“上一页/页码 1..N/下一页/到第 [input] 页 确定”；当前页在跳页输入框中同步显示，输入超出范围自动夹到 `1..totalPages`；切换页码后把 `.app-main` 滚回顶部。新增/删除记录后若当前页越界自动回退。
-- 卡片 header（显示开始/截止与状态徽标）可点击或键盘 Enter/Space 展开折叠详情，按钮“上传证明 / 撤回申请 / 立即销假”位于展开后的 `.button_div` 内，显示条件见 7.1；详情含时长/类型/缘由/证明/近期逾期/批假人审批意见/销假时间与说明。“相关证明”点击或 Enter/Space 打开页内 `BaseModal` 预览（优先 `previewDataUrl`，缺失时从 IndexedDB 读取 blob 生成 Object URL，关闭时释放）；折叠状态仅在组件内维护，不持久化。
-- 任何页面不请求上游；所有写操作（提交、上传、销假、撤回、绑定、主题、内容编辑）都在本地 store/IndexedDB 内完成，可离线运行。
+- `RecordsPage.vue` 只渲染 `store.state.records.slice(0, 4)` 的原版卡片与状态徽标；无分页、无展开详情、无上传/撤回/立即销假按钮。
+- `RecordCard.vue` 只显示编号、状态徽标与开始/截止时间；不会修改 store。
+- 任何页面不请求上游；提交、上传、绑定、主题切换与内容编辑都在本地 store / IndexedDB 内完成，可离线运行。
 
-## 8. 侧栏批假人编辑与多格式导出（2026-12-31 收口）
+## 8. 侧栏编辑、纯本地导出与体验收口
 
-- **批假人配置**：`state.applyConfig.approvers` 每项为 `{ id, name, scope }`。默认 `林老师/1至7天`、`王老师/7天以上`（纯虚构，半角括号输出）。侧栏“请假类型、批假人与续假条目”分组支持修改姓名与天数说明、增删条目；申请页与记录编辑器读取统一格式化结果 `姓名 (scope)`，修改后立即同步并写入 `localStorage`。
+- **批假人配置**：`state.applyConfig.approvers` 每项为 `{ id, name, scope }`。默认 `林老师/1至7天`、`王老师/7天以上`（纯虚构，半角括号输出）。侧栏“请假类型、批假人与续假条目”分组支持修改姓名与天数说明、增删条目；申请页读取统一格式化结果 `姓名 (scope)`，并支持在预览内直接选择或编辑自定义批假人文本，修改后立即同步并写入 `localStorage`。
 - **侧栏与舞台**：中性灰 Layui 风侧栏（`#191919` / `#1f2122` / `#2d3132`，`1px solid #383d3f`，2–4px 圆角，`#006057` 主操作、`#712121` 危险按钮本体），顶部为品牌 + 暗黑/明亮/自动分段开关 + 三个页签（机型 / 内容编辑 / 截图导出）。舞台是纯黑径向渐变画布，仅居中手机框与底部一行“机型 · 宽 × 高 px · 缩放百分比”标注；无顶部横幅、无重复胶囊标签、无常驻本地卡片。
 - **图标**：依赖 `lucide-vue-next`，侧栏/弹窗/导出面板/工具条均用其 Vue 组件，统一 `:stroke-width="1.75"`；`.app-viewport` 内保持 Layui 图标字体不变。
-- **导出格式**：`WorkbenchExportPanel.vue` 截图前先调用 `dismissAllToasts()` 并临时隐藏 `.toast-region`（截图结束在 `finally` 中恢复），确保连续导出时上一张的导出提示及其离场动画不会被截入下一张图片；随后以 `toPng` 截取 `.app-viewport`，PNG 直接输出；JPEG（MIME `image/jpeg`、质量 0.92、扩展名 `.jpg`）与 WebP（MIME `image/webp`、质量 0.92、扩展名 `.webp`）在 Canvas 2D 上先填充当前主题纯色背景（暗 `#191919` / 亮 `#fcfcfc`）再编码。文件名 `henau-leave-<page>-<view|full>-<w>x<h>@<ratio>x-<yyyyMMdd-HHmmss>.<ext>`。导出模式（当前视口/整页）× 1×/2×/3× × 三格式均可用；`toDataURL` 返回的 MIME 不匹配时提示浏览器不支持并中止。
-- **Toast**：`ToastHost.vue` 改为原版 `layer.msg` 风格：深灰半透明底、无状态彩色圆点、小圆角、居中显示，成功/错误仅由图标与短文案区分。
-- **清理**：`src/components/ui/AppIcon.vue` 已删除，旧内联散落 SVG 已替换；未使用的工作台设计令牌（`--tone-*`、未用圆角/阴影等）已从 `base.css` 移除；`LocalDataModal` 的演示化标签改为“示例记录 / 恢复默认数据”。
+- **导出格式**：`WorkbenchExportPanel.vue` 只执行单一整页行为，默认 2× 倍率（可在「高级选项」切 1× / 2× / 3×）；格式仅 PNG / JPEG / WebP。截图前先清空工作台 Toast 并临时隐藏工作台 Toast 区域（位于 `.app-viewport` 外），在 `finally` 中恢复；随后以 `toPng` 截取 `.app-viewport`，PNG 直接输出，JPEG（质量 0.92，`.jpg`）与 WebP（质量 0.92，`.webp`）在 Canvas 2D 上先填充当前主题纯色背景（暗 `#191919` / 亮 `#fcfcfc`）再编码。文件名 `henau-leave-<page>-<w>x<h>@<ratio>x-<yyyyMMdd-HHmmss>.<ext>`。
+- **Toast**：工作台级提示位于 `.app-viewport` 外，预览内 `ToastHost` 只显示学校系统提示（提交、上传、校验、绑定），两者互不污染截图与观感。
+- **清理**：`BaseModal` / `ConfirmDialog` 仅服务预览内的确认流程；旧 `ReportDialog`、`RecordEditorModal`、`LocalDataModal`、`RecordCard` 操作逻辑及相关样式已删除。侧栏底部备份栏已移除，JSON 备份/导入/重置、导出倍率、推送开关与横幅文案均收在默认折叠的「高级选项」。

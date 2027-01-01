@@ -63,6 +63,12 @@
 local/
 private/
 screenshots/
+# 仅放行 README 展示用的三张脱敏预览图（逐文件白名单，不放行整个目录）
+!docs/screenshots/
+docs/screenshots/*
+!docs/screenshots/workbench-dark-apply.png
+!docs/screenshots/workbench-light-records.png
+!docs/screenshots/mobile-light-bind.png
 artifacts/
 debug/
 tmp/

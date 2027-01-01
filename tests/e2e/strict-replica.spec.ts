@@ -31,6 +31,8 @@ test('四个页面为学校原版结构：无本地调试文案、无横向溢�
 
 test('原版请假表单可编辑，销假页为静态示例列表，账户与绑定字段精简一致', async ({ page }) => {
   const errors = trackErrors(page)
+  // 默认示例记录相对“今天”生成；固定时钟避免跨日/跨年运行时日期断言漂移。
+  await page.clock.install({ time: new Date(2026, 11, 31, 12, 0, 0) })
   await page.goto('/apply')
   await expect(page.locator('#stu_name')).toHaveValue('陈同学')
   await expect(page.locator('#stu_name')).not.toHaveAttribute('readonly', '')
