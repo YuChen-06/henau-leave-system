@@ -5,9 +5,7 @@ html[data-theme='light'] .app-viewport { color: #000; background: #fcfcfc; }
 html[data-theme='light'] .app-viewport .app-main,
 html[data-theme='light'] .app-viewport .layui-container,
 html[data-theme='light'] .app-viewport .leave-page,
-html[data-theme='light'] .app-viewport .records-classic,
-html[data-theme='light'] .app-viewport .account-classic,
-html[data-theme='light'] .app-viewport .bind-classic { background-color: #fcfcfc !important; color: #000 !important; }
+html[data-theme='light'] .app-viewport .records-classic { background-color: #fcfcfc !important; color: #000 !important; }
 html[data-theme='light'] .app-viewport .app-main::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); }
 
 /* 导航 */
@@ -18,15 +16,10 @@ html[data-theme='light'] .app-viewport .app-classic-nav .layui-this > a { color:
 html[data-theme='light'] .app-viewport .app-classic-nav .layui-nav-more { border-top-color: #535353 !important; }
 html[data-theme='light'] .app-viewport .app-classic-nav .layui-nav-mored { border-color: transparent transparent #535353 !important; }
 html[data-theme='light'] .app-viewport .app-classic-nav .layui-this::after { background-color: #7bc5ae !important; }
-html[data-theme='light'] .app-viewport .app-classic-nav .nav-account-menu { background-color: #fff !important; border: 1px solid #e6e6e6; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
-html[data-theme='light'] .app-viewport .app-classic-nav .nav-account-menu dd a { color: #333 !important; }
-html[data-theme='light'] .app-viewport .app-classic-nav .nav-account-menu dd a:hover { background-color: #f2f2f2 !important; color: #000 !important; }
-html[data-theme='light'] .app-viewport .app-classic-nav .nav-account-menu dd a.is-active { color: #009688 !important; }
 
 /* 表单与提示 */
 html[data-theme='light'] .app-viewport .layui-elem-quote,
-html[data-theme='light'] .app-viewport .records-classic .records-quote,
-html[data-theme='light'] .app-viewport .bind-classic .bind-notice {
+html[data-theme='light'] .app-viewport .records-classic .records-quote {
   background-color: #fbfbfb !important;
   border-left-color: #009688 !important;
   color: #000 !important;
@@ -93,30 +86,34 @@ html[data-theme='light'] .app-viewport #progress_div .layui-progress-bar { backg
 html[data-theme='light'] .app-viewport #progress_div .layui-progress { background-color: #f2f2f2; }
 html[data-theme='light'] .app-viewport #progress_div .evidence-thumb { border-color: #e6e6e6; }
 
-/* 销假页（静态示例卡片） */
-html[data-theme='light'] .app-viewport .records-classic .record-card { background-color: #fff !important; border: 1px solid #e6e6e6; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); color: #333; }
+/* 销假页（可展开卡片 + 分页） */
+html[data-theme='light'] .app-viewport .records-classic .record-card { background-color: #fff !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); color: #333; }
 html[data-theme='light'] .app-viewport .records-classic .card_header { color: #333; }
-html[data-theme='light'] .app-viewport .records-classic .record-card .layui-card-body { border-top-color: #e6e6e6; color: #333; }
+html[data-theme='light'] .app-viewport .records-classic .record_detail { border-top-color: #9f9f9f; color: #333; }
+html[data-theme='light'] .app-viewport .records-classic .bottom_line { border-bottom-color: #dddddd !important; }
+html[data-theme='light'] .app-viewport .records-classic .record-label,
+html[data-theme='light'] .app-viewport .records-classic .record-value,
+html[data-theme='light'] .app-viewport .records-classic .record-reason { color: #333 !important; }
+html[data-theme='light'] .app-viewport .records-classic .overdue_count_font { color: #d00000 !important; }
+html[data-theme='light'] .app-viewport .records-classic .evidence_link_font { color: #2060d0 !important; }
+html[data-theme='light'] .app-viewport .records-classic .overdue-reason-row .comment_input { border-color: #c9c9c9; background-color: #fff; color: #333; }
+html[data-theme='light'] .app-viewport .records-classic .card_header .layui-badge { color: #fff !important; }
+html[data-theme='light'] .app-viewport .records-classic .badge-green,
+html[data-theme='light'] .app-viewport .records-classic .layui-bg-green { background-color: #5fb878 !important; }
+html[data-theme='light'] .app-viewport .records-classic .badge-gray { background-color: #8a8a8a !important; }
+html[data-theme='light'] .app-viewport .records-classic .button_div .layui-btn,
+html[data-theme='light'] .app-viewport .records-classic .button_div .upload_button_button { background-color: #009688 !important; color: #fff !important; }
+html[data-theme='light'] .app-viewport .records-classic .button_div .layui-btn.layui-btn-warm { background-color: #ffb800 !important; color: #fff !important; }
 html[data-theme='light'] .app-viewport .records-classic .records-empty { color: #999; }
-
-/* 账户页 */
-html[data-theme='light'] .app-viewport.is-account .account-classic .layui-elem-field legend { color: #333 !important; }
-html[data-theme='light'] .app-viewport .account-classic .info_div { color: #333 !important; }
-html[data-theme='light'] .app-viewport.is-account .account-classic .note_div { color: #005577 !important; }
-html[data-theme='light'] .app-viewport.is-account .account-classic .bottom_line { border-bottom-color: #ddd !important; }
-html[data-theme='light'] .app-viewport.is-account .account-classic .layui-form-switch { border-color: #999 !important; background-color: transparent !important; }
-html[data-theme='light'] .app-viewport.is-account .account-classic .layui-form-switch i { background-color: #b5b5b5 !important; }
-html[data-theme='light'] .app-viewport.is-account .account-classic .layui-form-switch em { color: #666 !important; }
-html[data-theme='light'] .app-viewport.is-account .account-classic .layui-form-switch.layui-form-onswitch { border-color: #259043 !important; background-color: #259043 !important; }
-html[data-theme='light'] .app-viewport.is-account .account-classic .layui-form-switch.layui-form-onswitch i { background-color: #fffafa !important; }
-html[data-theme='light'] .app-viewport.is-account .account-classic .layui-form-switch.layui-form-onswitch em { color: #bdbbbb !important; }
-html[data-theme='light'] .app-viewport .account-classic .theme-option { color: #333; }
-html[data-theme='light'] .app-viewport .account-classic .theme-radio { border-color: #c0c0c0; }
-html[data-theme='light'] .app-viewport .account-classic > .releave_div,
-html[data-theme='light'] .app-viewport .bind-classic > .releave_div { background: #fcfcfc; color: #999; }
-
-/* 绑定页 */
-html[data-theme='light'] .app-viewport .bind-classic .leave-field-error { color: #d00000; }
+html[data-theme='light'] .app-viewport .records-classic .layui-laypage a,
+html[data-theme='light'] .app-viewport .records-classic .layui-laypage span { color: #333 !important; background-color: transparent; }
+html[data-theme='light'] .app-viewport .records-classic .layui-laypage a { background-color: #f2f2f2; }
+html[data-theme='light'] .app-viewport .records-classic .layui-laypage .layui-laypage-curr .layui-laypage-em { background-color: #009688; }
+html[data-theme='light'] .app-viewport .records-classic .layui-laypage .layui-laypage-curr em { color: #fff !important; }
+html[data-theme='light'] .app-viewport .records-classic .layui-laypage .layui-laypage-curr em:first-child:not(:last-child) { color: #fff !important; }
+html[data-theme='light'] .app-viewport .records-classic .layui-laypage input,
+html[data-theme='light'] .app-viewport .records-classic .layui-laypage button { background-color: #f2f2f2 !important; color: #333 !important; }
+html[data-theme='light'] .app-viewport .records-classic .records-upload-error { color: #d00000; }
 
 /* 预览内 BaseModal 弹窗（固定在 .app-viewport 内，按原版 layer 的浅色层级还原） */
 html[data-theme='light'] .app-viewport .modal-backdrop { background: rgba(0, 0, 0, 0.38); }

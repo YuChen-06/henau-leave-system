@@ -124,35 +124,6 @@
   border-top-color: transparent;
   border-bottom: 3px solid rgb(191, 191, 191);
 }
-.app-viewport .nav-account .layui-nav-child.nav-account-menu {
-  display: none;
-  position: absolute;
-  top: 60px;
-  left: auto;
-  right: 0;
-  min-width: 118px;
-  margin: 0;
-  padding: 5px 0;
-  border: 1px solid #3a3f40;
-  border-radius: 0 0 2px 2px;
-  background-color: #2d3132 !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-  text-align: left;
-  z-index: 80;
-}
-.app-viewport .nav-account .layui-nav-child.nav-account-menu.is-open { display: block; }
-.app-viewport .nav-account .layui-nav-child dd { padding: 0; line-height: 36px; }
-.app-viewport .nav-account .layui-nav-child dd a {
-  display: block;
-  height: 36px;
-  padding: 0 18px !important;
-  color: rgb(191, 191, 191) !important;
-  font-size: 14px;
-  line-height: 36px;
-  white-space: nowrap;
-}
-.app-viewport .nav-account .layui-nav-child dd a:hover { color: #fffafa !important; background-color: rgba(255, 255, 255, 0.05); }
-
 /* ── 请假页：原版 layui-form-pane 布局、quote 与按钮间距 ── */
 .app-viewport .apply-classic { padding-bottom: 10px !important; }
 .app-viewport .apply-classic .apply-notice {
@@ -237,6 +208,7 @@
   color: rgb(191, 191, 191) !important;
 }
 .app-viewport .apply-classic #upload_button .layui-icon { margin-right: 5px; font-size: 16px; vertical-align: -1px; }
+.app-viewport .apply-classic #reset { color: #fffafa !important; }
 
 /* ── 证明上传：默认仅原版按钮，选中后只在 #progress_div 展示 ── */
 .app-viewport #progress_div { margin: 0 0 10px; padding: 0; color: rgb(191, 191, 191); font-size: 12px; line-height: 1.6; }

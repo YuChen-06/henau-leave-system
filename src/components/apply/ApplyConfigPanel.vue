@@ -253,7 +253,8 @@ function removeRenewal(item: RenewalOption): void {
 .renewal-row { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
 .renewal-head { display: flex; align-items: center; gap: 6px; }
 .renewal-head .config-input { flex: 1; min-width: 0; }
-.renewal-row :deep(.datetime-trigger) { min-height: 32px; font-size: 12px; }
+.renewal-row :deep(.datetime-input) { width: 100%; min-height: 32px; height: 32px; padding: 5px 8px; border-color: var(--border-strong); background: var(--surface-2) !important; color: var(--text) !important; font-size: 12px; }
+.renewal-row :deep(.datetime-input::placeholder) { color: var(--text-faint) !important; }
 .empty-renewal { margin: 0; padding: 9px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); color: var(--text-muted); font-size: 11.5px; line-height: 1.6; }
 @media (max-width: 400px) {
   .approver-row { grid-template-columns: minmax(0, 1fr) auto; }

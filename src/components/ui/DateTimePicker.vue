@@ -31,6 +31,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string]; close: [] }>()
 
 const errorId = `dtp-error-${useId()}`
 const sheetOpen = ref(false)
+const localMode = ref(false)
 const triggerRef = ref<HTMLInputElement | null>(null)
 const popupStyle = ref<Record<string, string>>({})
 const viewYear = ref(new Date().getFullYear())
@@ -153,14 +154,21 @@ function onPickerKeydown(event: KeyboardEvent): void {
 function computePopupStyle(): Record<string, string> {
   const trigger = triggerRef.value
   const viewport = trigger?.closest('.app-viewport')
-  if (!trigger || !viewport) return { left: '36px', top: '190px' }
+  if (!trigger) return { left: '8px', top: '8px' }
+  const width = 318
+  const height = 336
   const t = trigger.getBoundingClientRect()
+  if (!viewport) {
+    // 桌面侧栏（不在手机预览内）：以窗口坐标 fixed 定位，向上翻转避免超出屏幕。
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, t.left))
+    let top = t.bottom + 6
+    if (top + height > window.innerHeight - 8) top = Math.max(8, t.top - height - 6)
+    return { left: `${Math.round(left)}px`, top: `${Math.round(top)}px` }
+  }
   const v = viewport.getBoundingClientRect()
   // 浮层相对其定位祖先（.app-main → .leave-page）定位，需以实际承载层为坐标原点
   const host = trigger.closest('.leave-page') ?? trigger.closest('.app-main') ?? viewport
   const h = host.getBoundingClientRect()
-  const width = 318
-  const height = 336
   const left = Math.max(4, Math.min(v.width - width - 4, t.right - h.left - width))
   let top = t.bottom - h.top + 6
   if (top + height > v.height - 4) top = Math.max(4, t.top - h.top - height - 6)
@@ -178,6 +186,7 @@ function scrollSelectedIntoView(): void {
 
 function openPicker(): void {
   if (props.disabled) return
+  localMode.value = !triggerRef.value?.closest('.app-viewport')
   syncFromValue()
   popupStyle.value = computePopupStyle()
   sheetOpen.value = true
@@ -237,7 +246,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPickerKeydown))
     />
     <p v-if="error" :id="errorId" class="leave-field-error" role="alert">{{ error }}</p>
 
-    <div v-if="sheetOpen" class="laydate-overlay" data-testid="laydate-popup" @click.self="closePicker">
+    <div v-if="sheetOpen" class="laydate-overlay" :class="{ 'is-local': localMode }" data-testid="laydate-popup" @click.self="closePicker">
       <section class="layui-laydate laydate-dtp" role="dialog" aria-modal="true" :aria-label="title" :style="popupStyle">
         <div class="laydate-dtp-body">
           <div class="laydate-dtp-content">
@@ -354,6 +363,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPickerKeydown))
   padding: 0;
   overflow: hidden;
   background: transparent;
+}
+.laydate-overlay.is-local {
+  position: fixed;
+  z-index: 300;
+  overflow: visible;
 }
 .laydate-dtp {
   position: absolute;
