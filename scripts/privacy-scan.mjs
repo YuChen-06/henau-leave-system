@@ -26,7 +26,7 @@ const SKIP_CONTENT = new Set(['package-lock.json'])
 
 const SENSITIVE_PATH = [
   /(^|\/)\.env(\.|$)/i,
-  /(^|\/)\.dev\.vars(\.|$)/i,
+  /(^|\/)\.dev\.vars/i,
   /(^|\/)\.wrangler(\/|$)/i,
   /(^|\/)[^/]*(cookie|token|session|phpsessid|secret|credential)[^/]*$/i,
   /\.(db|sqlite3?|db-wal|db-shm|log|har|pcap|pcapng|tmp|bak|orig|rej|swp)$/i,
@@ -93,7 +93,7 @@ for (const file of all) {
     continue
   }
   const lines = content.split(/\r?\n/)
-  const isDoc = DOC_EXT.has(ext) || file.startsWith('refs/')
+  const isDoc = DOC_EXT.has(ext)
   for (let i = 0; i < lines.length; i += 1) {
     const text = lines[i]
     if (!isDoc) {
